@@ -980,6 +980,8 @@ h3.sub {
 .market-actions input::placeholder { color: var(--ink-3); }
 .market-actions a { display: inline-flex; min-height: 44px; align-items: center; color: var(--blue); font-weight: 650; }
 .market-actions a:hover { text-decoration: underline; }
+.market-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+@media (max-width: 480px) { .market-actions { gap: 6px 10px; } .market-actions input { flex-basis: 160px; } .market-links { gap: 9px; } .market-links a { font-size: 13px; } }
 .market-actions :is(a, input):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .market-search-status { margin: 0 0 10px; color: var(--ink-2); }
 .market-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; }

@@ -1,0 +1,51 @@
+.gold-page { max-width: 900px; }
+.gold-page [hidden] { display: none; }
+.gold-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); font-weight: 600; }
+.gold-back:hover { color: var(--ink); text-decoration: underline; }
+.gold-page .page-title { margin: 0 0 4px; }
+.gold-subtitle { margin: 0 0 20px; color: var(--ink-2); font-size: 1rem; }
+.gold-card { padding: 24px; background: var(--card); border: 1px solid var(--line-2); border-radius: var(--radius); }
+.gold-card-head, .gold-chart-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.gold-label, #gold-range { color: var(--ink-2); font-size: .875rem; }
+.gold-price { display: flex; align-items: baseline; gap: 4px; line-height: 1.12; font-variant-numeric: tabular-nums; }
+.gold-price strong { font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -.035em; }
+.gold-price span { font-size: 1rem; }
+.gold-change { min-height: 1.6em; margin: 4px 0 0; color: var(--ink-2); font-size: .875rem; }
+.gold-period { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.gold-period button {
+  min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--ink-2); font: inherit; font-size: .875rem; cursor: pointer;
+}
+.gold-period button:hover { background: var(--line); color: var(--ink); }
+.gold-period button[aria-pressed="true"] { background: var(--line); color: var(--ink); font-weight: 700; }
+.gold-chart-meta { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line-2); font-variant-numeric: tabular-nums; }
+.gold-chart-meta h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+#gold-chart { display: block; width: 100%; height: clamp(216px, 37vw, 288px); margin-top: 4px; touch-action: pan-y; }
+#gold-chart text { fill: var(--ink-3); font: 12px var(--sans); }
+.gold-grid { stroke: var(--line-2); }
+.gold-series { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gold-observation { fill: var(--gold); }
+.gold-review-status { font-size: 13px; color: var(--ink-2); margin: 0 0 10px; }
+.gold-marker { fill: var(--gold); stroke: var(--card); stroke-width: 2; }
+.gold-cursor { stroke: var(--ink-3); stroke-dasharray: 3 4; opacity: .65; }
+.gold-selection {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline;
+  margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--page);
+  font-size: .875rem; font-variant-numeric: tabular-nums;
+}
+.gold-selection p { margin: 0; color: var(--ink); font-weight: 600; }
+.gold-details { margin-top: 12px; border-bottom: 1px solid var(--line-2); }
+.gold-details summary { min-height: 44px; padding: 11px 0; cursor: pointer; font-weight: 650; }
+.gold-details table { width: 100%; border-collapse: collapse; text-align: right; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.gold-details :is(th, td) { padding: 8px 0; border-top: 1px solid var(--line-2); }
+.gold-details th:first-child { text-align: left; }
+.gold-source { margin-top: 16px; color: var(--ink-2); font-size: .875rem; }
+.gold-source h2 { margin: 0 0 4px; color: var(--ink); font-size: 1rem; }
+.gold-source p { margin: 0 0 4px; }
+.gold-source a { text-decoration: underline; text-underline-offset: 3px; }
+.gold-page :is(a, button, summary, svg):focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+@media (max-width: 560px) {
+  .gold-card { padding: 16px; }
+  .gold-chart-meta { margin-top: 12px; }
+}

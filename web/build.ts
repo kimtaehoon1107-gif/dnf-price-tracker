@@ -727,6 +727,7 @@ writeFileSync(`${OUT}/data/summary.json`, JSON.stringify({
 for (const f of ['index.html', 'ranking.html', 'analysis.html', 'guide.html', 'guide.js', 'feedback.html', 'feedback.js', 'feedback.css', 'chat.js', 'chat.css', 'summary-data.js', 'favicon.svg', 'og-image.png', 'pretendard-400-600.css', 'app.js', 'price-distribution.js', 'price-distribution.css', 'sidebar.js', 'sidebar.css', 'sidebar-model.js', 'update-calendar.json', 'metrics.js', 'ranking.js', 'style.css', 'research.html', 'research.js', 'research-ui.js', 'research.css', 'package.js', 'package.css']) copyFileSync(`web/${f}`, `${OUT}/${f}`);
 writeFileSync(`${OUT}/.nojekyll`, '');
 for (const f of ['seasonal.html','seasonal.js','seasonal.css','forecast-review.js','forecast-review-model.js','forecast-review.css','forecast-review.json','weekly.html','weekly.js','weekly.css']) copyFileSync(`web/${f}`, `${OUT}/${f}`);
+for (const f of ['gold.html','gold.js','gold.css','gold-data.json']) copyFileSync(`web/${f}`, `${OUT}/${f}`);
 
 console.log('[history-cache] 합계', JSON.stringify(historyCache.stats));
 console.log(`빌드 완료 — ${items.length}종 · 체결 ${meta.trades.toLocaleString()}건 · 일봉 ${daily.length}행 · 예측 ${forecasts.size}종 · 범위 ${bands.size}종`);
