@@ -401,6 +401,9 @@ a.ranking-row:hover { background: var(--page); }
 .hourly-window-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .hourly-window strong { display: block; font-size: 24px; margin: 8px 0 4px; }
 .hourly-window > span, .hourly-window small { display: block; font-size: 12px; line-height: 1.6; color: var(--ink-3); }
+.hourly-window .event-range { position: relative; height: 10px; border-radius: 5px; background: var(--line-2); margin: 10px 6px 4px; }
+.event-range i { position: absolute; top: 0; height: 100%; background: #91b8e6; border-radius: 4px; }
+.event-range b { position: absolute; top: 50%; width: 13px; height: 13px; transform: translate(-50%,-50%); border: 2px solid white; box-shadow: 0 0 0 1px var(--ink); background: var(--ink); border-radius: 50%; }
 .hourly-verdict { display: inline-block; border: 1px solid currentColor; border-radius: 5px; padding: 2px 6px; font-size: 12px; font-weight: 700; }
 .unusual .hourly-verdict { color: #98531b; }
 .ordinary .hourly-verdict { color: var(--blue); }
@@ -704,6 +707,18 @@ h3.sub {
 }
 
 /* 결론 — 각 절의 답. 박스 대신 큰 숫자로 앵커를 만든다. */
+.analysis-overview { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 16px 0 22px; }
+.analysis-result { display: block; min-width: 0; border: 1px solid var(--line-2); border-radius: 12px; padding: 16px; background: var(--card); color: var(--ink); }
+.analysis-result:hover, .analysis-result:focus-visible { border-color: var(--blue); }
+.analysis-result > span, .analysis-result > small { display: block; font-size: 13px; color: var(--ink-2); }
+.analysis-result > strong { display: block; font-size: clamp(20px,3vw,26px); letter-spacing: -.025em; margin: 7px 0 8px; }
+.analysis-result p { margin: 0 0 8px; font-size: 14px; }
+.analysis-bar { display: grid; grid-template-columns: 69px minmax(30px,1fr) 58px; align-items: center; gap: 7px; margin: 5px 0; font-size: 13px; }
+.analysis-bar i { display: block; width: 100%; height: 9px; border-radius: 5px; background: linear-gradient(to right,var(--blue) var(--bar-width),var(--page) var(--bar-width)); }
+.analysis-bar.baseline i { background: linear-gradient(to right,#7189a5 var(--bar-width),var(--page) var(--bar-width)); }
+.analysis-bar b { text-align: right; font-variant-numeric: tabular-nums; }
+.analysis-method > summary { cursor: pointer; font-weight: 700; padding: 9px 0; }
+@media (max-width: 600px) { .analysis-overview { grid-template-columns: 1fr; } }
 .verdict { margin: 34px 0 30px; max-width: var(--measure); }
 .verdict .num {
   font-size: 68px; font-weight: 700; letter-spacing: -0.055em; line-height: 1;

@@ -22,10 +22,18 @@ export function seasonalProfile(items:SeasonalItem[],metric:'price'|'listings',c
         const ps=s[b].get(d)!,avg=mean(ps.filter(p=>p!=null) as number[])!;
         return [d,ps.map(p=>p==null?null:p/avg*100)];
       })));
+      const joined=common.map(d=>({d,values:Array.from({length:24},(_,h)=>{
+        const v=normalized.map(s=>s.get(d)![h]);
+        return v.every(p=>p!=null)?mean(v as number[]):null;
+      })}));
       const hourly=Array.from({length:24},(_,h)=>{
-        const values=common.flatMap(d=>{const v=normalized.map(s=>s.get(d)![h]);return v.every(p=>p!=null)?[mean(v as number[])!]:[]});
+        const values=joined.flatMap(row=>row.values[h]===null?[]:[row.values[h]!]);
         return {hour:(h+boundary)%24,n:values.length,index:mean(values),median:median(values)};
       });
+      const weekdayHourly=Array.from({length:7},(_,dow)=>({dow,hours:Array.from({length:24},(_,h)=>{
+        const values=joined.flatMap(row=>(new Date(`${row.d}T00:00:00Z`).getUTCDay()+6)%7===dow&&row.values[h]!==null?[row.values[h]!]:[]);
+        return {hour:(h+boundary)%24,n:values.length,index:values.length>=3?mean(values):null};
+      })}));
       const weekday=Array.from({length:7},(_,dow)=>{
         const values=weeks.map(w=>{
           const ds=common.filter(d=>monday(d)===w).sort();
@@ -42,7 +50,7 @@ export function seasonalProfile(items:SeasonalItem[],metric:'price'|'listings',c
           return hs.length>=2?mean(hs.map(v=>mean(v as number[])!)):null;
         });return blocks[0]!=null&&blocks[0]>0&&blocks[1]!=null?[(blocks[1]/blocks[0]-1)*100]:[];
       });
-      return {boundary,hourly,weekday,changes:{n:changes.length,up:changes.filter(v=>v>0).length,down:changes.filter(v=>v<0).length,meanPct:mean(changes)}};
+      return {boundary,hourly,weekday,weekdayHourly,changes:{n:changes.length,up:changes.filter(v=>v>0).length,down:changes.filter(v=>v<0).length,meanPct:mean(changes)}};
     })};
 }
 export function seasonalExport(items:SeasonalItem[],asOf:string) {

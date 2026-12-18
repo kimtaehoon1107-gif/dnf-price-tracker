@@ -40,6 +40,7 @@ import './test-research-cleaned.ts';
 import './test-detail-chart-failure.ts';
 import './test-module-preload.ts';
 import './test-series-split.ts';
+import './test-site-views.ts';
 import './test-askgap-lazy.ts';
 import './test-series-early.ts';
 import './test-font-loading.ts';

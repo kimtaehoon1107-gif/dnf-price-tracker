@@ -1,7 +1,8 @@
 import { esc, fmt, timeText, plot, renderForecast, palette, legendKey } from './research-ui.js?v=20261007-review';
 import { bunnyPackagePanelHTML, packagePanelHTML } from './package.js?v=20261219-margin';
 
-let data, dataPromise, disposers = [];
+let data, disposers = [], generation = 0;
+const requests = new Map();
 const view = document.getElementById('view');
 const review = document.getElementById('forecast-review-panel');
 const clearCharts = () => { disposers.forEach((f) => f()); disposers = []; };
@@ -12,20 +13,33 @@ const signed = (v, unit = '%') => v == null ? '관측 대기' : `${v >= 0 ? '+' 
 const MIN_MEMBERS = 4;
 let showSmall = false;
 
-function groups() {
+async function groups(version) {
   const all = data.series.filter((s) => s.basket);
   const small = all.filter((s) => s.basket.members.length < MIN_MEMBERS);
   const selected = location.hash.split('/')[1];
   // 링크로 소수 구성을 직접 열었으면 목록에서도 보여 준다.
   if (small.some((g) => g.id === selected)) showSmall = true;
-  const groups = showSmall ? all : all.filter((s) => s.basket.members.length >= MIN_MEMBERS);
-  const s = groups.find((g) => g.id === selected) ?? groups[0];
+  const options = showSmall ? all : all.filter((s) => s.basket.members.length >= MIN_MEMBERS);
+  const option = options.find((g) => g.id === selected) ?? options[0];
+  let s = option;
+  if(option.file) {
+    const payload = await requestData(`data/${option.file}`);
+    if(version!==generation) return;
+    if(payload.asOf!==data.asOf) {
+      const latest=await requestData('data/research.json');
+      if(version!==generation) return;
+      data=latest;
+      document.getElementById('built').textContent=`${timeText(data.asOf)} KST 기준`;
+      return groups(version);
+    }
+    s=payload.series;
+  }
   const b = s.basket, lastDay = s.daily.at(-1), lastValid = s.daily.filter((p) => p.value != null).at(-1);
   const basis = { trade: '일별 체결 VWAP(수량 가중 평균가)', ask0: '0업 일평균 최저호가', askMax: '맥스업 일평균 최저호가' }[b.basis];
   const colors = palette();
   view.innerHTML = `<h2 class="sr-only">종류별 지수·예측</h2>
     <label class="research-label" for="group-select">비교할 종류</label>
-    <select id="group-select" class="research-select">${groups.map((g) => `<option value="${g.id}" ${g.id === s.id ? 'selected' : ''}>${esc(g.label)} · ${g.basket.members.length}종</option>`).join('')}</select>
+    <select id="group-select" class="research-select">${options.map((g) => `<option value="${g.id}" ${g.id === s.id ? 'selected' : ''}>${esc(g.label)} · ${g.basket.members.length}종</option>`).join('')}</select>
     ${small.length ? `<button type="button" class="link-btn" id="toggle-small">${showSmall ? '기본 목록으로' : `소수 구성 ${small.length}개도 보기`}</button>` : ''}
     <section class="panel"><h3>${esc(s.label)} 지수</h3>
       <div class="kv research-kv group-summary"><div><div class="k">최근 지수</div><div class="v">${fmt(lastValid?.value, 2)}</div></div>
@@ -71,6 +85,7 @@ function groups() {
   draw();
   disposers.push(() => disposeMember?.());
 }
+
 
 function packageStudy() {
   const forest = location.hash === '#package/forest';
@@ -163,12 +178,21 @@ function packageStudy() {
 const TABS = { groups: '#groups', review: '#forecast-review', package: '#package' };
 const TITLES = { groups: '종류별 추세와 패키지 분석', review: '품목별 예측 비교', package: '패키지 이벤트' };
 const currentTab = () => location.hash.startsWith('#forecast-review') ? 'review' : location.hash === '#package' || location.hash.startsWith('#package/') ? 'package' : 'groups';
-// research.html 머리말이 먼저 시작해 둔 요청이 있으면 이어받는다(모듈 로딩과 데이터 요청을 겹치게 하려는 것).
-const loadData = () => dataPromise ??= Promise.resolve(window.__research ?? fetch('data/research.json', { cache: 'no-cache' }))
-  .then((response) => { if (!response.ok) throw new Error('데이터 응답 실패'); return response.json(); })
-  .catch((error) => { dataPromise = window.__research = undefined; throw error; });
+// 첫 방문은 작은 목록 또는 패키지 자료부터 받으며 선택한 종류의 시계열을 이어서 요청한다.
+function requestData(path, fallback = false) {
+  if (!requests.has(path)) {
+    const started = window.__researchPath===path ? window.__research : null;
+    requests.set(path, Promise.resolve(started ?? fetch(path,{cache:'no-cache'})).then(response=>{
+      if(response.status===404&&fallback) return requestData('data/research.json');
+      if(!response.ok) throw Error('데이터 응답 실패');
+      return response.json();
+    }).catch(error=>{requests.delete(path);if(window.__researchPath===path) window.__research=undefined;throw error;}));
+  }
+  return requests.get(path);
+}
 
 async function render() {
+  const version=++generation;
   clearCharts();
   const tab = currentTab();
   document.querySelectorAll('.research-tabs a[href^="#"]').forEach((a) => {
@@ -181,11 +205,14 @@ async function render() {
   document.title = `${TITLES[tab]} — 던파 경매장`;
   if (tab === 'review') { view.replaceChildren(); return; }
   try {
-    data ??= await loadData();
-    if (currentTab() !== tab) return; // 기다리는 사이 다른 탭으로 옮겼다.
+    view.innerHTML='<div class="panel" role="status">분석 데이터를 불러오는 중이에요.</div>';
+    const next=await requestData(tab==='package'?'data/research-package.json':'data/research-index.json',true);
+    if (version!==generation) return;
+    data=next;
     document.getElementById('built').textContent = `${timeText(data.asOf)} KST 기준`;
-    if (tab === 'package') packageStudy(); else groups();
+    if (tab === 'package') packageStudy(); else await groups(version);
   } catch (error) {
+    if(version!==generation)return;
     clearCharts();
     view.innerHTML = '<div class="panel">분석 데이터를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</div>';
     console.error(error);

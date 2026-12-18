@@ -22,19 +22,20 @@ function touchesThursday(start:number,end:number) {
   return false;
 }
 export function study(candles:Candle[], at:number, announced:number, beforeHours:number, afterHours:number,
-  mode:'all'|'noThursday'|'Tuesday'='all') {
+  mode:'all'|'noThursday'|'Tuesday'|'sameWeekday'='all', referenceAt=at) {
   const rows=new Map(candles.map(x=>[Date.parse(x.hour),x]));
   if(rows.size!==candles.length) throw new Error('중복 시간봉');
   const actual=change(rows,at,beforeHours,afterHours), references=[];
   for(let day=28;day>=1;day--) {
-    const anchor=at-day*24*HOUR;
+    const anchor=referenceAt-day*24*HOUR;
     if(anchor+afterHours*HOUR>announced) continue;
     if(mode==='noThursday'&&touchesThursday(anchor-beforeHours*HOUR,anchor+afterHours*HOUR)) continue;
     if(mode==='Tuesday'&&new Date(anchor+9*HOUR).getUTCDay()!==2) continue;
+    if(mode==='sameWeekday'&&new Date(anchor+9*HOUR).getUTCDay()!==new Date(at+9*HOUR).getUTCDay()) continue;
     const result=change(rows,anchor,beforeHours,afterHours);
     if(result) references.push({at:new Date(anchor).toISOString(),...result});
   }
-  const enough=references.length>=(mode==='Tuesday'?4:20), median=quantile(references.map(x=>x.pricePct),.5);
+  const enough=references.length>=(mode==='Tuesday'||mode==='sameWeekday'?4:20), median=quantile(references.map(x=>x.pricePct),.5);
   const low=quantile(references.map(x=>x.pricePct),.05),high=quantile(references.map(x=>x.pricePct),.95);
   return {beforeHours,afterHours,mode,actual,references,referenceCount:references.length,median,low,high,
     excessPp:actual&&median!==null?actual.pricePct-median:null,

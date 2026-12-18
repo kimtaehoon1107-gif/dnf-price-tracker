@@ -258,13 +258,15 @@ const EVENT_TYPES = {
 const eventTypeLabel = (type) => EVENT_TYPES[type]?.label ?? type;
 
 function hourlyEventStudyHTML(study, priceBasis) {
+  const festival = study.dynamic === true;
   const main = study.comparisons.find((x) => x.beforeHours === 6 && x.afterHours === 6);
   const tone = (c) => !c || c.status === '자료 부족' ? 'limited' : c.status === '평소 범위 밖(탐색)' ? 'unusual' : 'ordinary';
-  const label = (c) => tone(c) === 'limited' ? '판단 보류' : tone(c) === 'unusual' ? '평소 범위 밖' : '평소 범위 안';
+  const label = (c) => c?.pending ? '시간 창 진행 중' : tone(c) === 'limited' ? '판단 보류' : tone(c) === 'unusual' ? '평소 범위 밖' : '평소 범위 안';
   const reasons = [];
   if (!main || priceBasis !== 'trade') reasons.push('이번 분석은 실제 거래가를 비교해요. 매물가만 확인하는 카드는 비교에서 빠져요.');
   else {
-    if (!main.actual) reasons.push('방송 직전이나 직후 6시간에 거래 기록이 빠진 시간이 있어요.');
+    if (main.pending) reasons.push('직후 6시간이 아직 완료되지 않았어요.');
+    else if (!main.actual) reasons.push('방송 직전이나 직후 6시간에 거래 기록이 빠진 시간이 있어요.');
     if (main.referenceCount < 20) reasons.push(`비교에 쓸 수 있는 과거 기록은 ${main.referenceCount}일이에요. 최소 20일이 필요해요.`);
     if (tone(main) === 'ordinary') reasons.push('평소에도 이 정도로 움직였어요. 방송의 영향이 있었는지는 추가 비교가 필요해요.');
     const longer = study.sensitivities.find((x) => x.beforeHours === 24);
@@ -272,22 +274,31 @@ function hourlyEventStudyHTML(study, priceBasis) {
     else if (tone(main) === 'unusual' && longer?.status === '자료 부족') reasons.push(`방송 전 24시간 평균으로 바꿔도 과거 비교일은 ${longer.referenceCount}일이라 판단을 보류했어요.`);
     else if (tone(main) === 'unusual' && longer?.status === '평소 범위 밖(탐색)') reasons.push('방송 전 24시간 평균으로 바꿔도 평소 범위를 벗어났어요.');
     const first = study.comparisons.find((x) => x.afterHours === 1);
-    if (tone(main) === 'unusual' && first?.status === '뚜렷한 이례성 증거 부족') reasons.push('서버가 열리기 전 첫 1시간의 변화는 평소 범위 안이었어요.');
+    if (!festival && tone(main) === 'unusual' && first?.status === '뚜렷한 이례성 증거 부족') reasons.push('서버가 열리기 전 첫 1시간의 변화는 평소 범위 안이었어요.');
   }
-  reasons.push('오후 8시에 퍼스트 서버도 열려 이후 가격 변화를 방송의 영향만으로 설명하기 어려워요.');
+  reasons.push(festival ? '12월 19~20일 오프라인 발표와 시장의 다른 변화가 겹칠 수 있어요. 예정 발표 시각을 기준으로 비교해요.' : '오후 8시에 퍼스트 서버도 열려 이후 가격 변화를 방송의 영향만으로 설명하기 어려워요.');
+  const referenceBar = c => {
+    const actual=c.actual?.pricePct;
+    if (![actual,c.low,c.high].every(Number.isFinite)) return '';
+    const min=Math.min(0,actual,c.low), max=Math.max(0,actual,c.high), pad=Math.max((max-min)*.08,.01);
+    const at=value=>100*(value-min+pad)/(max-min+2*pad);
+    return `<span class="event-range" aria-hidden="true"><i style="left:${at(c.low)}%;width:${Math.max(1,at(c.high)-at(c.low))}%"></i><b style="left:${at(actual)}%"></b></span><small>색 띠: 과거 범위 · 점: 실제 변화</small>`;
+  };
   const card = (c) => `<div class="hourly-window ${tone(c)}${c.afterHours === 6 ? ' primary' : ''}"><div class="hourly-window-head"><b>직후 ${c.afterHours}시간${c.afterHours === 6 ? ' · 주요 비교' : ''}</b><span class="hourly-verdict">${label(c)}</span></div>
     <strong>${c.actual ? pct(c.actual.pricePct) : '비교 불가'}</strong>
     <span>${c.low == null ? '평소 범위를 계산할 수 없어요' : `평소 범위 ${pct(c.low)} ~ ${pct(c.high)}`}</span>
+    ${referenceBar(c)}
+    ${festival ? `<small>실제 거래 시간봉 ${c.observedBefore}/${c.beforeHours}개 → ${c.observedAfter}/${c.afterHours}개</small>` : ''}
     <small>과거 비교 ${c.referenceCount}일${c.referenceCount < 20 ? ' · 최소 20일 필요' : ''}</small>
     ${c.excessPp == null ? '' : `<small>평소 변화 중앙값과 ${c.excessPp > 0 ? '+' : ''}${c.excessPp.toFixed(2)}%p 차이</small>`}
-    ${!c.actual ? '<small>방송 전후에 필요한 거래 기록이 빠졌어요.</small>' : c.referenceCount < 20 ? '<small>가격 변화는 확인했어요. 과거 기록이 더 있어야 평소와 비교할 수 있어요.</small>' : ''}</div>`;
-  return `<section class="hourly-study" aria-label="D-NOTE 시간봉 탐색 분석">
-    <div class="hourly-study-heading"><b>평소보다 이례적인 변화였나?</b><span>${esc(study.analyzedOn)}에 분석한 결과</span></div>
-    <p>10월 27일 오후 7시 방송 예정 시각을 기준으로, 방송 전 6시간 평균 거래가와 방송 뒤 가격을 비교했어요. <b>주요 비교는 방송 뒤 6시간</b>이에요.</p>
+    ${c.pending ? '<small>해당 시간 창이 끝나고 집계가 완료되면 비교해요.</small>' : !c.actual ? '<small>방송 전후에 필요한 거래 기록이 빠졌어요.</small>' : c.referenceCount < 20 ? '<small>가격 변화는 확인했어요. 과거 기록이 더 있어야 평소와 비교할 수 있어요.</small>' : ''}</div>`;
+  return `<section class="hourly-study" aria-label="${festival ? '던파 페스티벌' : 'D-NOTE'} 시간봉 탐색 분석">
+    <div class="hourly-study-heading"><b>평소보다 이례적인 변화였나?</b><span>${festival ? `${priceTime(study.through)} KST 완료 시간봉 기준` : `${esc(study.analyzedOn)}에 분석한 결과`}</span></div>
+    <p>${festival ? '12월 18일 오후 8시 발표 예정 시각' : '10월 27일 오후 7시 방송 예정 시각'}을 기준으로, 방송 전 6시간 평균 거래가와 방송 뒤 가격을 비교했어요. <b>주요 비교는 방송 뒤 6시간</b>이에요.</p>
     ${priceBasis === 'trade' && main ? `<div class="hourly-windows">${study.comparisons.map(card).join('')}</div>` : '<span class="hourly-verdict limited">분석 대상 아님 · 체결 기준만 분석</span>'}
     <div class="hourly-reasons"><b>결과를 해석할 때</b><ul>${reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>
-    <p class="hourly-method">평소 범위는 방송 공지 전, 같은 오후 7시를 기준으로 본 과거 변화의 가운데 90%예요. 시간별 원본 거래를 써서 차트의 하루 가격과 수치가 다를 수 있어요. 여러 품목을 비교하면 우연히 범위를 벗어난 품목도 나올 수 있어요. 통계적으로 의미 있는 차이인지, 방송 때문인지는 별도 검정이 필요해요.</p>
-    <details class="hourly-sensitivity"><summary>비교 기간별 결과 보기</summary>${study.sensitivities.map((c) => `<p><b>${c.beforeHours === 24 ? '직전 24시간 기준' : c.mode === 'Tuesday' ? '화요일만 비교' : '목요일이 걸친 구간 제외'}</b> · ${c.actual ? pct(c.actual.pricePct) : '비교 불가'} · ${label(c)} · 참고 ${c.referenceCount}일${c.mode === 'Tuesday' ? ' (소표본 참고용)' : ''}</p>`).join('') || '<p>매물가만 확인하는 품목은 비교에서 빠졌어요.</p>'}</details>
+    <p class="hourly-method">평소 범위는 ${festival ? '방송 공지 전 28일 동안 매일 오후 8시' : '방송 공지 전, 같은 오후 7시'}를 기준으로 본 과거 변화의 가운데 90%예요. 시간별 원본 거래를 써서 차트의 하루 가격과 수치가 다를 수 있어요. 여러 품목을 비교하면 우연히 범위를 벗어난 품목도 나올 수 있어요. 통계적으로 의미 있는 차이인지, 방송 때문인지는 별도 검정이 필요해요.</p>
+    <details class="hourly-sensitivity"><summary>비교 기간별 결과 보기</summary>${study.sensitivities.map((c) => `<p><b>${c.beforeHours === 24 ? '직전 24시간 기준' : c.mode === 'Tuesday' ? '화요일만 비교' : c.mode === 'sameWeekday' ? '금요일만 비교' : '목요일이 걸친 구간 제외'}</b> · ${c.actual ? pct(c.actual.pricePct) : '비교 불가'} · ${label(c)} · 참고 ${c.referenceCount}일${['Tuesday','sameWeekday'].includes(c.mode) ? ' (소표본 참고용)' : ''}</p>`).join('') || '<p>매물가만 확인하는 품목은 비교에서 빠졌어요.</p>'}</details>
     <a class="hourly-report" href="${esc(study.reportUrl)}" target="_blank" rel="noopener">계산 기준과 전체 결과 ↗</a>
   </section>`;
 }
@@ -298,14 +309,16 @@ function eventStudyHTML(events, days, priceBasis, hourlyStudy) {
     missing: '날짜 미확인', before: '기준일 이전 관측 기록 없음', scheduled: '예정',
     weekday: '요일 표본 대기 중',
   };
+  const studies = Array.isArray(hourlyStudy) ? hourlyStudy.filter(Boolean) : hourlyStudy ? [hourlyStudy] : [];
   return `<div class="event-list">${events.map((event) => {
+    const study = studies.find(s=>event.source_url===s.sourceUrl&&Date.parse(event.starts_at)===Date.parse(s.at));
     const href = /^https?:\/\//.test(event.source_url ?? '')
       ? `<a href="${esc(event.source_url)}" target="_blank" rel="noopener">근거 보기 ↗</a>`
       : '<span class="event-source">출처 미등록</span>';
     return `<div class="event-row" id="event-${event.id}" tabindex="-1">
       <div class="event-name"><span class="tag">${esc(eventTypeLabel(event.type))}</span>${event.related_item_ids?.length ? '' : '<span class="tag g">전체</span>'}<b>${esc(event.name)}</b>${href}</div>
-      ${hourlyStudy && event.source_url === hourlyStudy.sourceUrl && Date.parse(event.starts_at) === Date.parse(hourlyStudy.at)
-        ? `<div class="event-stages"><div><span>방송 예정 시작</span><b>${eventDate(event.starts)} 19:00 KST</b></div></div>${hourlyEventStudyHTML(hourlyStudy, priceBasis)}`
+      ${study
+        ? `<div class="event-stages"><div><span>방송 예정 시작</span><b>${eventDate(event.starts)} ${new Date(event.starts_at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false})} KST</b></div></div>${hourlyEventStudyHTML(study, priceBasis)}`
         : `
       <div class="event-stages">${eventStages(event).map((stage) => {
         const result = eventStageStudy({ date: event[stage.key] }, days, priceBasis);
@@ -990,7 +1003,8 @@ async function renderLegendary(isCurrent) {
   const chartReady = Promise.resolve().then(loadChartLibrary).then(() => true, () => false);
   const view = document.getElementById('view');
   view.innerHTML = '<a class="back" href="#">← 시세 목록</a><div class="panel">레전더리 카드 시세를 불러오는 중…</div>';
-  const response = await fetch('data/legendary.json', { cache: 'no-cache' });
+  let response = await fetch('data/legendary-view.json', { cache: 'no-cache' });
+  if (response.status === 404) response = await fetch('data/legendary.json', { cache: 'no-cache' });
   if (!response.ok) throw new Error(`레전더리 시계열 HTTP ${response.status}`);
   const data = await response.json();
   if (!isCurrent()) return;
@@ -1056,7 +1070,8 @@ async function renderLegendary(isCurrent) {
   document.getElementById('legendary-price').onchange = drawPrice;
   drawPrice();
   try {
-    const researchResponse = await fetch('data/research.json', { cache: 'no-cache' });
+    let researchResponse = await fetch('data/research-legendary.json', { cache: 'no-cache' });
+    if (researchResponse.status === 404) researchResponse = await fetch('data/research.json', { cache: 'no-cache' });
     if (!researchResponse.ok) throw new Error('예측 응답 실패');
     const research = await researchResponse.json();
     const { renderForecast } = await import('./research-ui.js?v=20261007-review');
@@ -1172,7 +1187,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
       <details class="event-study" id="event-details">
         <summary><span>이벤트와 가격 변화</span><small id="event-count"></small><i aria-hidden="true">⌄</i></summary>
         <div class="event-body">
-          <p class="desc">D-NOTE는 방송 예정 시각 전후의 거래가를 시간별로 살펴봐요. 다른 이벤트는 기준일 전과 기준일 당일부터 각각 가격 기록이 있는 가까운 3일을 골라 비교해요. 전체 거래 품목의 요일 패턴을 반영해 가격 차이를 보정해요. 가격이 달라졌더라도 이벤트의 영향만 따로 확인하기는 어려워요.${isZeroCard ? ` 카드 가격은 ${cardTier} 최저 판매가를 사용합니다.` : ''}</p>
+          <p class="desc">D-NOTE와 던파 페스티벌에서는 발표 예정 시각 전후의 거래가를 시간별로 살펴봐요. 그 외 일봉 비교는 기준일 전과 기준일 당일부터 거래 기록이 있는 가까운 3일을 골라 요일 패턴을 반영해요. 가격이 달라졌더라도 이벤트의 영향만 따로 확인하기는 어려워요.${isZeroCard ? ` 카드는 ${cardTier} 최저 매물가의 일봉으로 비교합니다.` : ''}</p>
           <div id="event-list"></div>
         </div>
       </details>
@@ -1387,7 +1402,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
     return firstDay && lastDay && event.starts >= firstDay && event.starts <= lastDay;
   });
   document.getElementById('event-count').textContent = `${events.length}건`;
-  document.getElementById('event-list').innerHTML = eventStudyHTML(events, d, s.priceBasis, s.hourlyEventStudy);
+  document.getElementById('event-list').innerHTML = eventStudyHTML(events, d, s.priceBasis, [s.hourlyEventStudy, s.festivalHourlyStudy]);
 
   if (!isZeroCard) {
   const weekday = weekdayProfile(d, events);
