@@ -269,7 +269,16 @@ a.ranking-row:hover { background: var(--page); }
 .chart-tip .tr { display: flex; justify-content: space-between; gap: 18px; }
 .chart-tip .tr span { color: var(--ink-3); }
 .chart-tip .tr b { font-weight: 600; }
-.ranking-note { max-width: none; margin-top: 14px; }
+.ranking-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.ranking-option { margin: 0; padding: 0 14px; }
+.ranking-option[open] { flex: 1 0 100%; min-width: 0; padding-bottom: 14px; }
+.ranking-option > summary { min-height: 44px; padding-block: 11px; cursor: pointer; font-weight: 600; }
+.ranking-option > summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ranking-option .game-day-turnover { margin: 0; }
+.rank-coverage { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 6px 0 12px; }
+.rank-coverage > div { display: flex; gap: 6px; align-items: baseline; }
+.rank-coverage dt { color: var(--ink-2); font-size: 14px; }
+.rank-coverage dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ── 상세 ─────────────────────────────────────── */
 .back { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--ink-3); font-weight: 500; margin-bottom: 4px; }
