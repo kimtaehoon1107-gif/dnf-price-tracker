@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="pretendard-400-600.css?v=20261010-fonts" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="pretendard-400-600.css?v=20261010-fonts"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=20261117-reading">
+<link rel="stylesheet" href="style.css?v=20261219-research-views">
 <link rel="stylesheet" href="chat.css?v=20261011-periods">
 <link rel="stylesheet" href="sidebar.css?v=20261125-calendar-pictures">
 </head>
@@ -61,12 +61,14 @@
 <main>
 
 <h1 class="page-title">분석</h1>
+<div id="analysis-overview" class="analysis-overview" aria-live="polite">검증 결과를 불러오는 중입니다.</div>
 <nav class="guide-jumps" aria-label="이 페이지의 절">
   <a href="#random-walk">01 가격은 랜덤워크인가?</a>
   <a href="#predictability">02 가격을 예측할 수 있는가?</a>
   <a href="#limits">03 한계</a>
 </nav>
 
+<details class="detail-table"><summary><span>연구 범위와 수집 상태</span><i aria-hidden="true">⌄</i></summary>
 <p class="lead">
   던파 경매장에서 <b>아이템 가치가 언제 오르고 언제 내리는지</b> 판단하려면 과거 시세가 필요합니다.
   그러나 Neople 오픈 API는 최근 체결 100건 또는 최대 1개월까지만 제공합니다.
@@ -85,6 +87,7 @@
   <p id="pipeline-detail">검사 기록을 불러오는 중입니다.</p>
   <p id="archive-status">R2 보관 검증 기록을 불러오는 중입니다.</p>
 </details>
+</details>
 <div class="note" id="analysis-status" aria-live="polite">검증 상태를 불러오는 중입니다.</div>
 
 
@@ -96,8 +99,11 @@
   분산비 검정은 이 질문의 출발점입니다.
 </p>
 
-<div class="method">
-  <h4>방법 — 분산비 검정 (Lo–MacKinlay)</h4>
+<div class="verdict" id="vr-verdict">계산 중입니다.</div>
+<figure class="figure" id="vr-strip"></figure>
+
+<details class="method analysis-method">
+  <summary>분산비 검정 방법과 표본 조건</summary>
   <p>
     서로 상관없는 수익률의 분산은 기간에 비례해 더해집니다.
     이 관계에서 벗어나는지 1시간과 2시간 로그수익률의 분산비로 점검합니다.
@@ -128,11 +134,7 @@
     빈 시간봉만으로 무거래와 수집 누락을 구분할 수 없습니다. 보존된 수집 기록 밖의 공백 원인은 확정하지 않습니다.
     <a href="https://bashtage.github.io/arch/doc/unitroot/generated/arch.unitroot.VarianceRatio.html" target="_blank" rel="noopener">검정 방식 참고</a>
   </p>
-</div>
-
-<div class="verdict" id="vr-verdict">계산 중입니다.</div>
-
-<figure class="figure" id="vr-strip"></figure>
+</details>
 
 <h3 class="sub">보조 점검 — 체결 수에 따른 차이</h3>
 <p>
@@ -170,8 +172,11 @@
 <!-- 02 -->
 <h2 class="sec" id="predictability"><span class="n" aria-hidden="true">02</span>가격을 예측할 수 있는가?</h2>
 
-<div class="method">
-  <h4>방법 — 분해 후 추세 외삽</h4>
+<div class="verdict" id="fc-summary">결과를 불러오는 중입니다.</div>
+<div class="note" id="fc-explain"></div>
+<div class="table-scroll"><table id="fc-horizons"></table></div>
+<details class="method analysis-method">
+  <summary>예측 모델과 과거 검증 방법</summary>
   <p>가격에 로그를 취한 뒤 세 성분으로 분해합니다.</p>
   <div class="formula">log(가격) = 추세 + 요일효과 + 잔차</div>
   <ol class="method-steps">
@@ -193,12 +198,7 @@
     아래는 일평균 체결 5건 이상인 종목의 과거 평가이며, MAPE와 커버리지는 <b>평가 건수로 가중</b>해 합칩니다.
     백필을 포함한 체결 시각 기준의 과거 재구성이며, 당시 수집기가 이미 보유했던 데이터까지 재현한 평가는 아닙니다.
   </p>
-</div>
-
-<div class="verdict" id="fc-summary">결과를 불러오는 중입니다.</div>
-
-<div class="note" id="fc-explain"></div>
-<div class="table-scroll"><table id="fc-horizons"></table></div>
+</details>
 <p class="method-note">평가 건수는 종목·평가일·예측 거리의 조합 수입니다. 겹치는 학습 구간과 종목 간 상관 때문에 독립 표본 수를 뜻하지 않습니다. 평가 건수가 적을수록 수치는 잠정적입니다.</p>
 
 <h3 class="sub">일반 아이템 상세 화면에 예측을 그리지 않는 이유</h3>
@@ -443,6 +443,17 @@ fetch('data/summary.json').then(r => {
       improvement: naive > 0 ? (naive - mape) / naive * 100 : null };
   });
   const one = horizons[0];
+  const summaryBars = one.count ? (() => {
+    const max = Math.max(one.mape, one.naive, .01);
+    return `<div class="analysis-bar"><span>모델</span><i style="--bar-width:${one.mape/max*100}%"></i><b>${fmt(one.mape,2)}%</b></div>
+      <div class="analysis-bar baseline"><span>최근가 유지</span><i style="--bar-width:${one.naive/max*100}%"></i><b>${fmt(one.naive,2)}%</b></div>`;
+  })() : '';
+  document.getElementById('analysis-overview').innerHTML = `
+    <a class="analysis-result" href="#random-walk"><span>가격 움직임 검정</span><strong>${rw.total ? `${rw.significant}/${rw.total}종에서 신호` : '관측 대기'}</strong>
+      <p>${rw.total ? `단기 반전 ${rw.negative}종 · 지속 ${rw.positive}종` : '연속 시간봉이 있는 품목이 필요해요.'}</p>
+      <small>후보 ${fmt(rw.candidates)}종 · 다중 검정 보정 후</small></a>
+    <a class="analysis-result" href="#predictability"><span>1일 뒤 예측 검증 · 오차가 작을수록 좋아요</span><strong>${one.count ? one.mape < one.naive ? '모델 오차가 더 작아요' : one.mape > one.naive ? '최근가 유지 오차가 더 작아요' : '두 방식의 평균 오차가 같아요' : '평가 대기'}</strong>
+      ${summaryBars}<small>${fmt(one.count)}건 평가 · ${one.items}종</small></a>`;
   const fcEl = document.getElementById('fc-summary');
   if (!one.count) {
     fcEl.textContent = '1일 뒤 예측을 평가할 관측이 아직 없습니다.';

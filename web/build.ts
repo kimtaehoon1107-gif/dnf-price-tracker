@@ -20,11 +20,12 @@ import { researchExport } from '../src/research-export.ts';
 import { weekdayTrend, WEEKDAY_MIN_WEEKS } from '../src/weekday-trend.ts';
 import { summarizeWeekdays } from './metrics.js';
 import { packageDailyMargins } from './package.js';
+import { legendaryView, researchViews, seasonalViews } from '../src/site-views.ts';
 import { exportSeasonal } from '../src/seasonal-export.ts';
 import { splitSeries, askGapPath } from '../src/series-split.ts';
 import { gameDayTurnover } from '../src/build-game-day-turnover.ts';
 import { loadPackageStudyInput } from '../src/package-study-input.ts';
-import { eventStudyForItem } from '../src/event-study-export.ts';
+import { eventStudyForItem, festivalStudies, FESTIVAL } from '../src/event-study-export.ts';
 import { buildWeeklyMarket, buildWeeklyHistory } from './weekly-market.ts';
 
 const hourlyEventReport = JSON.parse(readFileSync('docs/evidence/d-note-20261103/results.json', 'utf8'));
@@ -327,6 +328,15 @@ const byItem = <T extends { item_id: string }>(rows: T[]) => {
 };
 const dailyBy = byItem(daily);
 const tradeItems = items.filter((it) => it.price_basis === 'trade');
+const festivalRows = (await query<{item_id:string;hour:string;vwap:number;qty:number;n:number}>(`
+  SELECT c.item_id,to_char(c.hour AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "hour",
+    c.vwap::float8 vwap,c.qty::float8 qty,c.n::float8 n
+  FROM candles_1h c JOIN items i USING(item_id)
+  WHERE i.tracked AND i.category<>'카드' AND c.hour<$3::timestamptz AND (
+    (c.hour >= $1::timestamptz - interval '29 days' AND c.hour < $1::timestamptz)
+    OR (c.hour >= $2::timestamptz - interval '24 hours' AND c.hour < $2::timestamptz + interval '24 hours'))
+  ORDER BY c.item_id,c.hour`,[FESTIVAL.announced,FESTIVAL.at,quality.through])).rows;
+const festivalBy = festivalStudies(festivalRows,tradeItems.map(item=>item.item_id),quality.through);
 const weeklyMarket = buildWeeklyMarket(quality.through, tradeItems, dailyBy);
 writeFileSync(`${OUT}/data/weekly-market.json`, JSON.stringify(weeklyMarket));
 writeFileSync(`${OUT}/data/weekly-history.json`, JSON.stringify(buildWeeklyHistory(weeklyMarket, tradeItems, dailyBy)));
@@ -476,6 +486,7 @@ for (const it of items) {
     depth: verifiedDepth ? observedDepth : [], depthObservedAt: verifiedDepth ? it.ask_observed_at : null,
     events: eventsBy.get(it.item_id) ?? [],
     hourlyEventStudy: eventStudyForItem(hourlyEventReport, it.item_id),
+    festivalHourlyStudy: festivalBy.get(it.item_id) ?? null,
     max: it.category === '카드' ? {
       priceBasis: 'askMax', daily: cardDailyMaxBy.get(it.item_id) ?? [],
       hourly: cardHourlyMaxBy.get(it.item_id) ?? [],
@@ -542,9 +553,21 @@ const bunnyDaily = packageDailyMargins(bunny.items.map(item => item.id), dailyBy
   new Date(quality.through).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }), bunnyMargin.fee);
 const research = { ...await researchExport(client, quality.checkedAt, quality.through, historyCache, true), bunnyMargin, bunnyDaily, forestMargin };
 writeFileSync(`${OUT}/data/research.json`, JSON.stringify(research));
+const researchView = researchViews(research);
+mkdirSync(`${OUT}/data/research-series`,{recursive:true});
+writeFileSync(`${OUT}/data/research-index.json`,JSON.stringify(researchView.index));
+writeFileSync(`${OUT}/data/research-package.json`,JSON.stringify(researchView.package));
+writeFileSync(`${OUT}/data/research-legendary.json`,JSON.stringify(researchView.legendary));
+for(const row of researchView.series) writeFileSync(`${OUT}/data/${row.file}`,JSON.stringify(row.data));
 const legendary = legendaryRows.slice(-1);
-writeFileSync(`${OUT}/data/legendary.json`, JSON.stringify(legendarySeries(legendaryRows, quality.checkedAt)));
-writeFileSync(`${OUT}/data/seasonal.json`, JSON.stringify(await exportSeasonal(client, quality.checkedAt)));
+const legendaryData = legendarySeries(legendaryRows, quality.checkedAt);
+writeFileSync(`${OUT}/data/legendary.json`, JSON.stringify(legendaryData));
+writeFileSync(`${OUT}/data/legendary-view.json`, JSON.stringify(legendaryView(legendaryData)));
+const seasonalView = seasonalViews(await exportSeasonal(client, quality.checkedAt));
+mkdirSync(`${OUT}/data/seasonal-sets`,{recursive:true});
+writeFileSync(`${OUT}/data/seasonal.json`,JSON.stringify(seasonalView.legacy));
+writeFileSync(`${OUT}/data/seasonal-index.json`,JSON.stringify(seasonalView.index));
+for(const row of seasonalView.views) writeFileSync(`${OUT}/data/${row.file}`,JSON.stringify(row.data));
 
 // ── 스태커블 시장 거래대금 순위 ──────────────────────────────
 const marketRankingRows = (await query<{

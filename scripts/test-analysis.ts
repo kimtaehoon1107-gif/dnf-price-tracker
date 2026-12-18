@@ -68,6 +68,9 @@ const scored = await render([], [
 assert.match(scored('fc-summary'), /18%/);
 assert.match(scored('fc-horizons'), /-80\.0%/);
 assert.match(scored('fc-summary'), /naive 오차가 더 작았습니다/);
+assert.match(scored('analysis-overview'), /최근가 유지 오차가 더 작아요/);
+assert.match(scored('analysis-overview'), /18%/);
+assert.match(scored('analysis-overview'), /10%/);
 assert.match(scored('band-horizons'), /<td class="num"><b>-<\/b><\/td>/, '범위 평가가 없으면 비워 둠');
 const banded = await render([], [
   { band: { backtest: [{ horizonDays: 1, count: 3, coverage: 100 }, { horizonDays: 7, count: 0, coverage: null }] } },

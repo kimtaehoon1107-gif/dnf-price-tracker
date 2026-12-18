@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- 인라인 스크립트는 앞선 스타일시트를 기다리므로 스타일시트보다 위에 둔다. 데이터 요청을 가장 먼저 보낸다. -->
-<script>if (location.hash !== '#forecast-review') window.__research = fetch('data/research.json', { cache: 'no-cache' });</script>
+<script>if (!location.hash.startsWith('#forecast-review')) { window.__researchPath = location.hash.startsWith('#package') ? 'data/research-package.json' : 'data/research-index.json'; window.__research = fetch(window.__researchPath, { cache: 'no-cache' }); }</script>
 <title>종류별 추세와 패키지 분석 — 던파 경매장</title>
 <meta name="description" content="고정 구성 지수의 예측 평가, 품목별 예측 비교, 유랑악단 패키지 출시·판매 종료 전후 관측을 한곳에서 봅니다. 실시간 가격이 아닌 비공식 개인 프로젝트입니다.">
 <meta name="theme-color" content="#ffffff">
@@ -111,7 +111,7 @@
 </footer>
 
 </div>
-<script type="module" src="research.js?v=20261219-market-visual"></script>
+<script type="module" src="research.js?v=20261219-research-views"></script>
 <script type="module" src="forecast-review.js?v=20261009-review"></script>
 <script type="module" src="chat.js?v=20261219-calendar-coverage"></script>
 </body>
