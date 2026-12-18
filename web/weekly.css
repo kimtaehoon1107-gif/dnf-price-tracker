@@ -44,9 +44,18 @@
 .weekly .up { color: var(--weekly-up); }
 .weekly-bar { display: flex; height: 9px; overflow: hidden; border-radius: 999px; }
 .weekly-bar span { flex-basis: 0; }
-#weekly-up-bar { background: var(--weekly-up); }
-#weekly-down-bar { background: var(--down); }
-#weekly-flat-bar { background: var(--weekly-flat); }
+#weekly-up-bar, .weekly-segment-up { background: var(--weekly-up); }
+#weekly-down-bar, .weekly-segment-down { background: var(--down); }
+#weekly-flat-bar, .weekly-segment-flat { background: var(--weekly-flat); }
+.weekly-category-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 8px; padding: 10px 0; }
+.weekly-category-row + .weekly-category-row { border-top: 1px solid var(--line-2); }
+.weekly-category-row > span { font-size: .8125rem; color: var(--ink-2); }
+.weekly-category-row .weekly-bar { grid-column: 1 / -1; }
+.weekly-history-chart { display: grid; gap: 10px; margin: 14px 0; }
+.weekly-history-chart > div { display: grid; grid-template-columns: minmax(62px,auto) minmax(30px,1fr) minmax(0,auto); align-items: center; gap: 8px; font-size: .8125rem; }
+.weekly-history-chart strong { text-align: right; font-variant-numeric: tabular-nums; }
+.weekly-history-track { height: 9px; border-radius: 5px; background: var(--page); overflow: hidden; }
+.weekly-history-track i { display: block; height: 100%; border-radius: 5px; background: var(--blue); }
 .weekly-category {
   margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--line-2);
   color: var(--ink); font-size: .9375rem; font-weight: 650;
@@ -88,12 +97,6 @@
 }
 .weekly-prices b { color: var(--ink); }
 .weekly-price-item > small { grid-column: 1 / -1; margin-left: 40px; color: var(--ink-3); }
-.weekly-more { margin-top: 2px; border-top: 1px solid var(--line-2); }
-.weekly-more summary {
-  display: list-item; min-height: 44px; padding: 11px 0; cursor: pointer;
-  color: var(--ink-2); font-size: .875rem; font-weight: 650;
-}
-.weekly-more ul { margin-top: 0; }
 .weekly a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
 .weekly-price-item > a { text-decoration: none; }
 .weekly-price-item > a:hover span { text-decoration: underline; text-decoration-color: currentColor; }

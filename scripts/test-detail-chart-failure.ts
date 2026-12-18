@@ -64,7 +64,7 @@ assert.match(node('view').innerHTML,/마지막 거래가<\/div>\s*<div class="bi
 assert.match(node('view').innerHTML,/최근 1시간 동안 확인한 거래 없음<br>마지막 거래/);
 assert.match(node('stock-chart').innerHTML,/차트를 불러오지 못했습니다/);
 assert.match(node('c4').innerHTML,/차트를 불러오지 못했습니다/);
-assert.match(node('view').innerHTML,/확인된 최저 매물가[\s\S]*수량별 구매가[\s\S]*가격 추이/);
+assert.match(node('view').innerHTML,/확인된 최저 매물가[\s\S]*가격 추이[\s\S]*id="quantity-quote-panel"/);
 failSeries = true;
 await module.namespace.renderDetail(item);
 assert.match(node('price-panel').innerHTML,/가격 추이를 불러오지 못했습니다/);

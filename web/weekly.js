@@ -65,14 +65,6 @@ function showPriceItems(id, rows, showDays = false) {
   }
 }
 
-function showMovers(direction, label, items) {
-  const rest = items.slice(1, 3);
-  showPriceItems(`weekly-${direction}`, items.slice(0, 1));
-  $(`weekly-${direction}-more`).hidden = !rest.length;
-  $(`weekly-${direction}-more-title`).textContent = `${label} ${rest.length}종 더 보기`;
-  showPriceItems(`weekly-${direction}-rest`, rest);
-}
-
 let archive, latestReport, currentReport, calendar;
 const edition = $('weekly-edition');
 const historyItem = $('weekly-history-item');
@@ -84,10 +76,12 @@ function showCalendar(week) {
     date, title, url, label: (category === '일반' ? '업데이트' : category) +
       (dateBasis?.startsWith('공지 게시일') ? ' · 공지일' : ''),
   }));
-  const starts = (calendar.periods ?? []).map(({ startDate, title, category, url }) => ({
-    date: startDate, title, url, label: category === '패키지' ? '패키지 판매 시작' : '이벤트 기간 시작',
-  }));
-  const dates = [...entries, ...starts]
+  const periods = (calendar.periods ?? []).flatMap(({ startDate, endDate, title, category, url }) => {
+    const label = category === '패키지' ? '패키지 판매' : '이벤트';
+    if (startDate === endDate) return [{ date: startDate, title, url, label: `${label} 시작·종료` }];
+    return [{ date: startDate, title, url, label: `${label} 시작` }, ...(endDate ? [{ date: endDate, title, url, label: `${label} 종료` }] : [])];
+  });
+  const dates = [...entries, ...periods]
     .filter(({ date, url }) => date >= week.start && date <= week.end && /^https:\/\/df\.nexon\.com\//.test(url))
     .sort((a, b) => a.date.localeCompare(b.date));
   const list = $('weekly-calendar-rows');
@@ -131,12 +125,22 @@ function showHistory() {
   if ($('weekly-history').hidden) return;
   const body = $('weekly-history-rows');
   body.replaceChildren();
-  for (const week of archive.weeks.slice(offset, offset + 4).reverse()) {
+  const weeks = archive.weeks.slice(offset, offset + 4).reverse();
+  const chart = $('weekly-history-chart');
+  chart.replaceChildren();
+  const maximum = Math.max(0, ...weeks.map(week => week.prices[historyItem.value]?.price ?? 0));
+  for (const week of weeks) {
     const { price, qty, days } = week.prices[historyItem.value] ?? {};
     const row = body.insertRow();
     row.insertCell().textContent = shortRange(week);
     row.insertCell().textContent = price === undefined ? '자료 부족' : `${format.format(price)}골드`;
     row.insertCell().textContent = qty === undefined ? '—' : `${format.format(qty)}개 (${days}일)`;
+    const barRow = document.createElement('div');
+    const date = document.createElement('span'); date.textContent = shortRange(week);
+    const bar = document.createElement('div'); bar.className = 'weekly-history-track';
+    const fill = document.createElement('i'); fill.style.width = maximum > 0 && price > 0 ? `${100 * price / maximum}%` : '0'; bar.append(fill);
+    const value = document.createElement('strong'); value.textContent = price === undefined ? '자료 부족' : `${format.format(price)}골드`;
+    barRow.append(date, bar, value); chart.append(barRow);
   }
 }
 
@@ -160,8 +164,8 @@ function showReport(report) {
   $('weekly-previous-dates').textContent = shortRange(previousWeek);
   $('weekly-recalculated').hidden = report === latestReport;
   $('weekly-headline').textContent = mid === null ? '두 주를 비교할 자료가 부족해요'
-    : up.length > down.length ? '오른 품목이 더 많았어요'
-    : down.length > up.length ? '내린 품목이 더 많았어요'
+    : up.length > down.length ? `${comparisons.length}종 중 ${up.length}종이 올랐어요 (${Math.round(up.length / comparisons.length * 100)}%)`
+    : down.length > up.length ? `${comparisons.length}종 중 ${down.length}종이 내렸어요 (${Math.round(down.length / comparisons.length * 100)}%)`
     : up.length === 0 ? '비교한 품목은 모두 가격이 그대로였어요'
     : '오른 품목과 내린 품목 수가 같았어요';
   $('weekly-breadth').textContent = comparisons.length
@@ -184,6 +188,18 @@ function showReport(report) {
     .sort((a, b) => Math.abs(b.up - b.down) - Math.abs(a.up - a.down))[0];
   $('weekly-category').hidden = !group;
   if (group) $('weekly-category').textContent = `${group.name} ${group.count}종 중 ${Math.max(group.up, group.down)}종 ${group.up > group.down ? '상승' : '하락'}`;
+  $('weekly-category-chart').replaceChildren();
+  $('weekly-categories').hidden = !groups.size;
+  for (const g of [...groups.values()].sort((a,b) => b.count - a.count)) {
+    const row = document.createElement('div'); row.className = 'weekly-category-row';
+    const name = document.createElement('strong'); name.textContent = g.name;
+    const labels = document.createElement('span'); labels.textContent = `상승 ${g.up} · 하락 ${g.down} · 보합 ${g.count-g.up-g.down}`;
+    const bar = document.createElement('div'); bar.className = 'weekly-bar'; bar.setAttribute('aria-hidden','true');
+    for (const [key,count] of [['up',g.up],['down',g.down],['flat',g.count-g.up-g.down]]) {
+      const segment = document.createElement('span'); segment.className = `weekly-segment-${key}`; segment.style.flexGrow = count; bar.append(segment);
+    }
+    row.append(name,labels,bar); $('weekly-category-chart').append(row);
+  }
   $('weekly-coverage').textContent =
     `${population}${comparisons.length}종을 비교했습니다. 월요일 0시부터 일요일까지를 한 주로 보고, 두 주에 각각 거래가 ${report.minDays}일 이상 관측된 품목을 비교합니다.`;
   $('weekly-median').hidden = mid === null;
@@ -192,8 +208,10 @@ function showReport(report) {
   showCalendar(latestWeek);
 
   if (comparisons.length) {
-    showMovers('up', '상승', up);
-    showMovers('down', '하락', down);
+    const moverPanels = document.querySelector('.weekly-movers');
+    moverPanels.prepend(moverPanels.querySelector(down.length > up.length ? '.weekly-fallers' : '.weekly-risers'));
+    showPriceItems('weekly-up', up.slice(0,3));
+    showPriceItems('weekly-down', down.slice(0,3));
     $('weekly-count').textContent = `전체 ${comparisons.length}종 가격·수량 보기`;
     for (const item of comparisons) {
       const row = $('weekly-items').insertRow();
