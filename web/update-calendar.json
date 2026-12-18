@@ -125,6 +125,19 @@
   "checkedAt": "2026-10-10T16:02:56.483Z",
   "entries": [
     {
+      "id": "magazine:2929009",
+      "category": "방송",
+      "title": "2026 던파 페스티벌 업데이트 발표 · 20:00 KST",
+      "publishedDate": "2026-11-20",
+      "date": "2026-12-18",
+      "dateBasis": "발표 예정 시각 · 공식 안내",
+      "url": "https://df.nexon.com/community/news/magazine/2929009",
+      "headings": [
+        "1부 업데이트 발표 예정 20:00 KST",
+        "2부 오프라인 행사 12월 19~20일"
+      ]
+    },
+    {
       "id": "notice:2928724",
       "category": "방송",
       "title": "퍼스트 서버 D-NOTE 라이브 · 19:00 KST",

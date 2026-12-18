@@ -205,7 +205,7 @@ function weekdaySVG(points, key, title, baselineLabel = '아이템 평균 100', 
 const eventStages = (event) => [
   {
     key: 'starts',
-    label: event.type === '패키지' ? '출시' : event.type === '퍼스트서버' ? '패치' : event.type === '방송' ? '방송 시작' : '적용',
+    label: event.type === '패키지' ? '출시' : event.type === '퍼스트서버' ? '패치' : event.type === '방송' ? '방송 예정 시작' : '적용',
   },
   ...(event.type === '패키지' ? [{ key: 'ends', label: '종료' }] : []),
 ];
@@ -260,34 +260,35 @@ const eventTypeLabel = (type) => EVENT_TYPES[type]?.label ?? type;
 function hourlyEventStudyHTML(study, priceBasis) {
   const main = study.comparisons.find((x) => x.beforeHours === 6 && x.afterHours === 6);
   const tone = (c) => !c || c.status === '자료 부족' ? 'limited' : c.status === '평소 범위 밖(탐색)' ? 'unusual' : 'ordinary';
-  const label = (c) => tone(c) === 'limited' ? '자료 부족' : tone(c) === 'unusual' ? '평소 범위 밖' : '평소 범위 안';
+  const label = (c) => tone(c) === 'limited' ? '판단 보류' : tone(c) === 'unusual' ? '평소 범위 밖' : '평소 범위 안';
   const reasons = [];
-  if (!main || priceBasis !== 'trade') reasons.push('카드 호가는 이번 체결 가격 분석에 포함하지 않았습니다.');
+  if (!main || priceBasis !== 'trade') reasons.push('이번 분석은 실제 거래가를 비교해요. 매물가만 확인하는 카드는 비교에서 빠져요.');
   else {
-    if (!main.actual) reasons.push('직전 6시간 또는 직후 6시간의 체결 시간봉에 공백이 있습니다.');
-    if (main.referenceCount < 20) reasons.push(`유효한 과거 비교일이 ${main.referenceCount}개로, 최소 20개에 못 미칩니다.`);
-    if (tone(main) === 'ordinary') reasons.push('평소에도 관측된 변화 범위입니다. 영향이 없다는 뜻은 아닙니다.');
+    if (!main.actual) reasons.push('방송 직전이나 직후 6시간에 거래 기록이 빠진 시간이 있어요.');
+    if (main.referenceCount < 20) reasons.push(`비교에 쓸 수 있는 과거 기록은 ${main.referenceCount}일이에요. 최소 20일이 필요해요.`);
+    if (tone(main) === 'ordinary') reasons.push('평소에도 이 정도로 움직였어요. 방송의 영향이 있었는지는 추가 비교가 필요해요.');
     const longer = study.sensitivities.find((x) => x.beforeHours === 24);
-    if (tone(main) === 'unusual' && longer?.status === '뚜렷한 이례성 증거 부족') reasons.push('직전 24시간을 기준으로 바꾸면 평소 범위 밖이라는 판단이 유지되지 않습니다.');
-    else if (tone(main) === 'unusual' && longer?.status === '자료 부족') reasons.push(`직전 24시간 기준의 추가 비교도 자료가 부족합니다(참고 ${longer.referenceCount}일).`);
-    else if (tone(main) === 'unusual' && longer?.status === '평소 범위 밖(탐색)') reasons.push('직전 24시간을 기준으로 바꿔도 평소 범위 밖의 변화가 관측됐습니다.');
+    if (tone(main) === 'unusual' && longer?.status === '뚜렷한 이례성 증거 부족') reasons.push('방송 전 24시간 평균과 비교하면 평소 범위 안이에요.');
+    else if (tone(main) === 'unusual' && longer?.status === '자료 부족') reasons.push(`방송 전 24시간 평균으로 바꿔도 과거 비교일은 ${longer.referenceCount}일이라 판단을 보류했어요.`);
+    else if (tone(main) === 'unusual' && longer?.status === '평소 범위 밖(탐색)') reasons.push('방송 전 24시간 평균으로 바꿔도 평소 범위를 벗어났어요.');
     const first = study.comparisons.find((x) => x.afterHours === 1);
-    if (tone(main) === 'unusual' && first?.status === '뚜렷한 이례성 증거 부족') reasons.push('서버 개방 전 첫 1시간의 변화는 평소 범위 안입니다.');
+    if (tone(main) === 'unusual' && first?.status === '뚜렷한 이례성 증거 부족') reasons.push('서버가 열리기 전 첫 1시간의 변화는 평소 범위 안이었어요.');
   }
-  reasons.push('20시 퍼스트 서버 개방이 겹쳐, 이후 변화를 방송만의 영향으로 분리하기 어렵습니다.');
-  const card = (c) => `<div class="hourly-window ${tone(c)}${c.afterHours === 6 ? ' primary' : ''}"><div class="hourly-window-head"><b>직후 ${c.afterHours}시간${c.afterHours === 6 ? ' · 주 비교' : ''}</b><span class="hourly-verdict">${label(c)}</span></div>
+  reasons.push('오후 8시에 퍼스트 서버도 열려 이후 가격 변화를 방송의 영향만으로 설명하기 어려워요.');
+  const card = (c) => `<div class="hourly-window ${tone(c)}${c.afterHours === 6 ? ' primary' : ''}"><div class="hourly-window-head"><b>직후 ${c.afterHours}시간${c.afterHours === 6 ? ' · 주요 비교' : ''}</b><span class="hourly-verdict">${label(c)}</span></div>
     <strong>${c.actual ? pct(c.actual.pricePct) : '비교 불가'}</strong>
-    <span>평소 범위 ${c.low == null ? '자료 없음' : `${pct(c.low)} ~ ${pct(c.high)}`}</span>
-    <small>과거 비교 ${c.referenceCount}일${c.excessPp == null ? '' : ` · 평소 중앙값 대비 ${c.excessPp > 0 ? '+' : ''}${c.excessPp.toFixed(2)}%p`}</small>
-    ${!c.actual ? '<small>전후 체결 시간봉에 공백 · 판단 보류</small>' : c.referenceCount < 20 ? '<small>최소 20일 필요 · 이례성 판단 보류</small>' : ''}</div>`;
+    <span>${c.low == null ? '평소 범위를 계산할 수 없어요' : `평소 범위 ${pct(c.low)} ~ ${pct(c.high)}`}</span>
+    <small>과거 비교 ${c.referenceCount}일${c.referenceCount < 20 ? ' · 최소 20일 필요' : ''}</small>
+    ${c.excessPp == null ? '' : `<small>평소 변화 중앙값과 ${c.excessPp > 0 ? '+' : ''}${c.excessPp.toFixed(2)}%p 차이</small>`}
+    ${!c.actual ? '<small>방송 전후에 필요한 거래 기록이 빠졌어요.</small>' : c.referenceCount < 20 ? '<small>가격 변화는 확인했어요. 과거 기록이 더 있어야 평소와 비교할 수 있어요.</small>' : ''}</div>`;
   return `<section class="hourly-study" aria-label="D-NOTE 시간봉 탐색 분석">
-    <div class="hourly-study-heading"><b>평소보다 이례적인 변화였나?</b><span>사후 탐색 · ${esc(study.analyzedOn)} 분석 고정</span></div>
-    <p>10/27 19:00 KST 기준 · 직전 6시간 평균 체결가와 비교합니다. <b>주 비교는 직후 6시간</b>입니다.</p>
+    <div class="hourly-study-heading"><b>평소보다 이례적인 변화였나?</b><span>${esc(study.analyzedOn)}에 분석한 결과</span></div>
+    <p>10월 27일 오후 7시 방송 예정 시각을 기준으로, 방송 전 6시간 평균 거래가와 방송 뒤 가격을 비교했어요. <b>주요 비교는 방송 뒤 6시간</b>이에요.</p>
     ${priceBasis === 'trade' && main ? `<div class="hourly-windows">${study.comparisons.map(card).join('')}</div>` : '<span class="hourly-verdict limited">분석 대상 아님 · 체결 기준만 분석</span>'}
-    <div class="hourly-reasons"><b>판단할 때 함께 볼 점</b><ul>${reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>
-    <p class="hourly-method">원본 체결 시간봉을 사용해 정제 일봉과 수치가 다를 수 있습니다. 평소 범위는 공지 전 같은 19시 기준의 과거 변화 5~95% 구간입니다. 효과의 신뢰구간이나 유의성 검정이 아니며, 여러 품목을 살펴보면 우연한 범위 이탈도 생깁니다. 범위 밖이어도 인과효과를 입증하지 않습니다.</p>
-    <details class="hourly-sensitivity"><summary>비교 기준을 바꾸면? · 민감도 확인</summary>${study.sensitivities.map((c) => `<p><b>${c.beforeHours === 24 ? '직전 24시간 기준' : c.mode === 'Tuesday' ? '화요일만 비교' : '목요일이 걸친 구간 제외'}</b> · ${c.actual ? pct(c.actual.pricePct) : '비교 불가'} · ${label(c)} · 참고 ${c.referenceCount}일${c.mode === 'Tuesday' ? ' (소표본 참고용)' : ''}</p>`).join('') || '<p>호가 품목의 민감도 분석은 수행하지 않았습니다.</p>'}</details>
-    <a class="hourly-report" href="${esc(study.reportUrl)}" target="_blank" rel="noopener">분석 규칙·전체 결과·원본 근거 ↗</a>
+    <div class="hourly-reasons"><b>결과를 해석할 때</b><ul>${reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>
+    <p class="hourly-method">평소 범위는 방송 공지 전, 같은 오후 7시를 기준으로 본 과거 변화의 가운데 90%예요. 시간별 원본 거래를 써서 차트의 하루 가격과 수치가 다를 수 있어요. 여러 품목을 비교하면 우연히 범위를 벗어난 품목도 나올 수 있어요. 통계적으로 의미 있는 차이인지, 방송 때문인지는 별도 검정이 필요해요.</p>
+    <details class="hourly-sensitivity"><summary>비교 기간별 결과 보기</summary>${study.sensitivities.map((c) => `<p><b>${c.beforeHours === 24 ? '직전 24시간 기준' : c.mode === 'Tuesday' ? '화요일만 비교' : '목요일이 걸친 구간 제외'}</b> · ${c.actual ? pct(c.actual.pricePct) : '비교 불가'} · ${label(c)} · 참고 ${c.referenceCount}일${c.mode === 'Tuesday' ? ' (소표본 참고용)' : ''}</p>`).join('') || '<p>매물가만 확인하는 품목은 비교에서 빠졌어요.</p>'}</details>
+    <a class="hourly-report" href="${esc(study.reportUrl)}" target="_blank" rel="noopener">계산 기준과 전체 결과 ↗</a>
   </section>`;
 }
 
@@ -320,7 +321,7 @@ function eventStudyHTML(events, days, priceBasis, hourlyStudy) {
           : '';
         const time = event.type === '방송' && event.starts_at ? ` ${new Date(event.starts_at).toLocaleTimeString('ko-KR', {timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false})} KST` : '';
         return `<div><span>${stage.label}</span><b>${eventDate(event[stage.key])}${time}</b><small>${effect}</small>${sample}</div>`;
-      }).join('')}</div><p class="event-comparison-note">가까운 관측일 각 3일 비교 · 관측이 없는 날짜는 건너뜁니다. 평소 대비 이례성·통계적 유의성은 평가하지 않았습니다.</p>`}
+      }).join('')}</div><p class="event-comparison-note">가까운 관측일 각 3일 비교 · 관측이 없는 날짜는 건너뜁니다.${event.type === '방송' ? ' 발표 당일 일봉에는 발표 전 거래도 들어 있어요.' : ''} 평소 대비 이례성·통계적 유의성은 평가하지 않았습니다.</p>`}
     </div>`;
   }).join('')}</div>`;
 }
@@ -659,7 +660,7 @@ function marketQuickCardHTML(item) {
       <strong>${esc(item.item_name)}</strong>
     </span>
     <div class="market-quick-prices">
-      ${quote('최근 거래가', hasTrade ? item.last_price : null, hasTrade ? item.last_trade_at : null, isCard ? '체결 미수집' : '거래 기록 없음')}
+      ${quote('최근 거래가', hasTrade ? item.last_price : null, hasTrade ? item.last_trade_at : null, isCard ? '매물가만 확인' : '거래 기록 없음')}
       ${quote(isCard ? '0업 최저 매물가' : '최저 매물가', hasAsk ? item.min_ask : null, item.ask_observed_at, item.listings === 0 ? '매물 없음' : '매물 기록 없음')}
     </div>
   </a>`;
@@ -674,7 +675,7 @@ function marketSearchHTML() {
   return `<section class="market-start" aria-labelledby="market-list-title">
     <h2 class="market-list-title" id="market-list-title">경매장 시세</h2>
     <div class="market-actions">
-      <input id="market-search" type="search" aria-label="추적 품목과 TOP100 검색" placeholder="추적 품목·TOP100 검색" autocomplete="off" value="${esc(marketQuery)}">
+      <input id="market-search" type="search" aria-label="아이템 시세와 거래대금 순위 검색" placeholder="아이템 이름으로 검색" autocomplete="off" value="${esc(marketQuery)}">
       <a href="weekly.html">주간 시황 보기</a>
     </div>
     <div class="market-examples" aria-label="추천 검색어">
@@ -713,12 +714,12 @@ function bindMarketSearch() {
     const tracked = matches.filter((row) => row.tracked);
     const ranked = matches.filter((row) => !row.tracked);
     const count = matches.length + Number(Boolean(legendary));
-    status.textContent = count ? `검색 결과 ${count}개` : '추적 품목과 TOP100에서 찾지 못했어요. 이름의 일부만 검색해 보세요.';
+    status.textContent = count ? `검색 결과 ${count}개` : '검색 결과가 없어요. 아이템 이름의 일부만 입력해 보세요.';
     const result = ({ item, tracked }) => {
       const isCard = item.price_basis === 'ask0';
       const price = tracked ? representativePrice(item) ?? item.last_price : item.last_price;
       const basis = tracked ? (isCard ? '0업 최저 매물가' : item.vwap1h == null ? '마지막 거래가' : '최근 1시간 평균 거래가')
-        : '최근 체결가';
+        : '개당 최근 체결가';
       const observedAt = tracked && (isCard ? item.ask_observed_at : item.vwap1h == null ? item.last_trade_at : null);
       const observed = observedAt ? `<small>${priceTime(observedAt)} KST</small>` : '';
       const href = tracked ? `#${item.item_id}` : `ranking.html#${item.item_id}`;
@@ -731,11 +732,11 @@ function bindMarketSearch() {
       </a>`;
     };
     const legendaryResult = legendary ? '<a class="market-result" href="#legendary-card"><b>레전더리 카드 재료 시세</b><span class="market-result-action">시세·차트 보기 →</span></a>' : '';
-    const trackedGroup = tracked.length || legendary ? `<section class="market-result-group"><h3>상시 추적 품목</h3>
+    const trackedGroup = tracked.length || legendary ? `<section class="market-result-group"><h3>시세와 차트</h3>
       ${query === legendaryName ? legendaryResult : ''}${tracked.map(result).join('')}${query !== legendaryName ? legendaryResult : ''}
       </section>` : '';
-    const rankedGroup = ranked.length ? `<section class="market-result-group"><h3>TOP100 관측</h3>
-      <p class="desc">${priceTime(DATA.marketRanking.capturedAt)} KST 집계 · 마지막 확인 체결가</p>
+    const rankedGroup = ranked.length ? `<section class="market-result-group"><h3>거래대금 순위</h3>
+      <p class="desc">${priceTime(DATA.marketRanking.capturedAt)} KST 기준 순위</p>
       ${ranked.map(result).join('')}</section>` : '';
     const rankedFirst = ranked[0]?.name === query && tracked[0]?.name !== query && query !== legendaryName;
     results.innerHTML = rankedFirst ? rankedGroup + trackedGroup : trackedGroup + rankedGroup;
@@ -835,7 +836,7 @@ function renderList() {
     </div>
 
     <p class="hint">
-      <b>최근 1시간 평균 거래가</b>는 ${priceTime(DATA.priceAsOf)} KST 기준 직전 60분의 총 거래금액을 총수량으로 나눈 값입니다. 1시간 내 관측 거래이 없으면 평균을 표시하지 않고 최근 거래가를 따로 보여줍니다. 둘째 줄의 시각은 최근 거래의 KST 시각이며, 오늘이 아니면 날짜로 표시합니다. 체결 가격은 KST 당일 원본 체결 단가 중앙값의 1/10 미만·10배 초과를 제외한 뒤 계산합니다. 원본은 보존하며 카드 호가에는 적용하지 않습니다. 오늘의 기준은 수집에 따라 바뀔 수 있습니다.<br>
+      <b>최근 1시간 평균 거래가</b>는 ${priceTime(DATA.priceAsOf)} KST 기준 직전 60분의 총 거래금액을 총수량으로 나눈 값입니다. 1시간 안에 확인한 거래가 없으면 마지막 거래가와 시각을 보여줘요. 둘째 줄의 시각은 최근 거래의 KST 시각이며, 오늘이 아니면 날짜로 표시합니다. 체결 가격은 KST 당일 원본 체결 단가 중앙값의 1/10 미만·10배 초과를 제외한 뒤 계산합니다. 원본은 보존하며 카드 호가에는 적용하지 않습니다. 오늘의 기준은 수집에 따라 바뀔 수 있습니다.<br>
       기본 정렬은 <b>최근 24시간 거래 금액</b>입니다. 변동률로 정렬하면 하루 한두 건 거래된 아이템의 의미 없는 ±40%가 맨 위를 차지합니다.
       같은 이유로 24시간 거래 기록이 5개 미만인 변동률에는 <b>?</b>를 붙였습니다.<br>
       <b>24시간 평균 거래가 대비</b>은 현재 최저 판매가를 <b>24시간 평균 거래가</b>과 비교한 값입니다. 카드는 대표 가격 자체가 호가라 표시하지 않으며, 거래가를 관측하지 않아 거래대금도 없습니다.<br>
@@ -1119,7 +1120,8 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
   const headlinePrice = latestTrade ? it.last_price : representativePrice(it);
   const priceAsOf = DATA.priceAsOf ?? DATA.builtAt;
   const now = Date.now();
-  const recentAsk = now - Date.parse(it.ask_observed_at) < 3 * 3600000;
+  const askAge = now - Date.parse(it.ask_observed_at);
+  const recentAsk = askAge < 3 * 3600000;
   const canCompare = !isZeroCard && recentAsk && now - Date.parse(priceAsOf) < 3 * 3600000 && it.api_qty24 >= 5 && Number.isFinite(it.gap);
   const askTime = it.ask_observed_at ? `매물 관측 ${priceTime(it.ask_observed_at)} KST` : '';
   document.getElementById('view').innerHTML = `
@@ -1146,7 +1148,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
         <div class="price-meta">${isZeroCard ? `${cardTier} 최저 매물가` : latestTrade ? '마지막 거래가' : '최근 1시간 평균 거래가'}</div>
         <div class="bigpx">${fmt(headlinePrice)}${headlinePrice == null ? '' : '<small>골드</small>'}</div>
         ${isZeroCard && representativePrice(it) == null ? `<div class="price-meta">${it.listings === 0 ? '현재 확인된 매물 없음' : '현재 판매가 기록 없음'}</div>` : ''}
-        ${!isZeroCard && it.vwap1h == null ? `<div class="price-meta">최근 1시간 거래 관측 없음${latestTrade ? `<br>마지막 거래 ${priceTime(it.last_trade_at)} KST` : ''}</div>` : ''}
+        ${!isZeroCard && it.vwap1h == null ? `<div class="price-meta">최근 1시간 동안 확인한 거래 없음${latestTrade ? `<br>마지막 거래 ${priceTime(it.last_trade_at)} KST` : ''}</div>` : ''}
         ${!isZeroCard && it.vwap1h != null ? `<div class="price-meta">${priceTime(priceAsOf)} KST 기준 · ${fmt(it.trades1h)}건</div>` : ''}
         ${isZeroCard && askTime ? `<div class="price-meta">${askTime}</div>` : ''}
         ${isZeroCard && it.chg != null ? `<div class="bigchg ${cls(it.chg)}">${pct(it.chg)} <span>24시간 평균 변동</span></div>` : ''}
@@ -1159,7 +1161,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
       </div>`}
     </div>
     ${hasDepth ? `<section class="quantity-quote" aria-labelledby="quantity-quote-title"${askTime ? ' aria-describedby="detail-ask-time"' : ''}>
-      <div class="quantity-quote-head"><h3 id="quantity-quote-title">수량별 구매가</h3><small>관측 매물 기준</small></div>
+      <div class="quantity-quote-head"><h3 id="quantity-quote-title">수량별 구매가</h3><small>확인한 매물 기준</small></div>
       <div id="quantity-quote"><p class="price-meta" role="status">매물별 수량을 불러오는 중…</p></div>
     </section>` : ''}
     </section>
@@ -1172,7 +1174,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
       <details class="event-study" id="event-details">
         <summary><span>이벤트와 가격 변화</span><small id="event-count"></small><i aria-hidden="true">⌄</i></summary>
         <div class="event-body">
-          <p class="desc">D-NOTE는 방송 예정 시각 기준의 시간봉 탐색 분석을 보여줍니다. 그 밖의 이벤트는 기준일 전과 기준일 당일부터 가장 가까운 관측일을 각각 3일 비교합니다. 요일 보정에는 전체 체결 품목의 요일 패턴을 사용합니다. 관측된 변화만으로 인과관계를 판단할 수 없습니다.${isZeroCard ? ` 카드 가격은 ${cardTier} 최저 판매가를 사용합니다.` : ''}</p>
+          <p class="desc">D-NOTE는 방송 예정 시각 전후의 거래가를 시간별로 살펴봐요. 다른 이벤트는 기준일 전과 기준일 당일부터 각각 가격 기록이 있는 가까운 3일을 골라 비교해요. 전체 거래 품목의 요일 패턴을 반영해 가격 차이를 보정해요. 가격이 달라졌더라도 이벤트의 영향만 따로 확인하기는 어려워요.${isZeroCard ? ` 카드 가격은 ${cardTier} 최저 판매가를 사용합니다.` : ''}</p>
           <div id="event-list"></div>
         </div>
       </details>
@@ -1186,8 +1188,8 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
       <summary>가격·거래 상세</summary>
       ${canCompare ? `<p class="quote-context">최저 매물가는 최근 24시간 평균 거래가 ${fmt(it.vwap24)}골드와${Math.abs(it.gap) < 0.05 ? ' 비슷해요.' : ` 비교해 <b>${fmt(Math.abs(it.gap), 1)}% ${it.gap < 0 ? '낮아요' : '높아요'}</b>.`}</p>` : ''}
       ${it.category === '칭호' && it.is_final && it.final_since ? `<p class="price-meta">칭호 D+는 같은 종결 성능 등급이 처음 등장한 날부터 계산합니다. 일반형은 프로스트의 전설, 플래티넘형은 프로스트의 전설 플래티넘을 기준으로 합니다. <a href="https://df.nexon.com/community/news/seriashop/541?category=2" target="_blank" rel="noopener noreferrer">최초 출시 안내 ↗</a></p>` : ''}
-      ${isZeroCard ? '' : `<p class="price-meta">최근 단건 체결가 ${it.last_trade_at ? `${fmt(it.last_price)}골드 · ${priceTime(it.last_trade_at)} KST` : '기록 없음'}<br>
-        ${it.vwap1h == null ? '최근 1시간 관측 거래 없음' : `최근 1시간 거래 ${fmt(it.trades1h)}건 · 수량 ${fmt(it.api_qty1h)}개로 계산한 평균가`} · ${priceTime(DATA.priceAsOf)} KST 기준</p>`}
+      ${isZeroCard ? '' : `<p class="price-meta">최근 거래가 ${it.last_trade_at ? `${fmt(it.last_price)}골드 · ${priceTime(it.last_trade_at)} KST` : '기록 없음'}<br>
+        ${it.vwap1h == null ? '최근 1시간 동안 확인한 거래가 없어요.' : `최근 1시간 평균은 거래 ${fmt(it.trades1h)}건, 총 ${fmt(it.api_qty1h)}개로 계산했어요.`}${Number.isFinite(Date.parse(priceAsOf)) ? ` (${priceTime(priceAsOf)} KST 기준)` : ''}</p>`}
       <div class="kv">${isZeroCard ? `
       <div><div class="k">24시간 평균 ${cardTier} 최저 판매가</div><div class="v">${fmt(it.vwap24)}</div></div>
       <div><div class="k">${cardTier} 등록 매물</div><div class="v">${fmt(it.listings)}</div></div>
@@ -1283,7 +1285,8 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
       minQty.textContent = `이 가격에 ${fmt(qty)}개 관측`;
     }
     const totalQty = depth.reduce((sum, level) => sum + level.qty, 0);
-    const unavailable = it.listings === 0 ? '관측된 매물이 없어요.' : '최근 최저가와 같은 시각의 매물 수량을 확인하지 못했어요.';
+    const unavailable = askAge >= 3 * 3600000 ? '매물을 마지막으로 확인한 지 3시간 이상 지났어요. 새 기록이 들어오면 수량별 구매가를 볼 수 있어요.'
+      : it.listings === 0 ? '확인한 매물이 없어요.' : '최저 매물가를 확인한 시각의 수량 기록이 없어요.';
     const quantity = document.getElementById('quantity-quote');
     quantity.innerHTML = depth.length ? `
       <div class="quantity-choices" role="group" aria-label="구매 수량">
@@ -1297,7 +1300,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
       const showQuote = (target) => {
         const q = depthQuote(depth, target);
         result.innerHTML = q.total === null
-          ? `<p class="quantity-shortage"><b>매물 수량 부족</b> · ${fmt(target)}개 중 ${fmt(q.filled)}개 확인</p>`
+          ? `<p class="quantity-shortage"><b>매물이 부족해요</b> · ${fmt(target)}개 중 ${fmt(q.filled)}개 확인</p>`
           : `<dl class="quantity-values">
             <div><dt>구매 총액</dt><dd>${fmt(q.total)} <small>골드</small></dd></div>
             <div><dt>개당 평균</dt><dd>${fmt(q.avg, 2)} <small>골드</small></dd></div>
@@ -1365,7 +1368,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
         : `중 <b>${pos.below}일</b>의 하루 평균가보다 높아요.`);
     positionEl.innerHTML = pos.ready
       ? `최근 24시간 평균 거래가 <b>${fmt(it.vwap24)}골드</b>는 최근 거래 기록 ${pos.days}일${pos.same === pos.days ? '의 ' : ' '}${comparison}`
-      : it.vwap24 > 0 ? `과거 가격과 비교하려면 거래 관측일이 ${pos.min}일 필요해요. 현재 ${pos.days}일이에요.`
+      : it.vwap24 > 0 ? `과거 가격과 비교하려면 거래가 있었던 날이 최소 ${pos.min}일 필요해요. 지금은 ${pos.days}일이에요.`
         : '최근 24시간에 관측된 거래가 없어 과거 가격과 비교할 수 없어요.';
   }
   const stock = s.stock ?? [];

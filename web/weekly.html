@@ -55,13 +55,13 @@
     <h1 class="page-title">주간 시황</h1>
     <label id="weekly-edition-label" class="weekly-select" hidden><span>회차</span><select id="weekly-edition" aria-label="주간 시황 회차"></select></label>
   </div>
-  <p id="weekly-status" role="status">지난주 시황을 불러오는 중입니다.</p>
+  <p id="weekly-status" role="status">주간 시황을 불러오고 있어요.</p>
   <p class="weekly-note" id="weekly-edition-notice" role="status" hidden></p>
   <article id="weekly-report" hidden>
     <header class="weekly-intro">
       <dl class="weekly-dates">
-        <div><dt>비교 주</dt><dd id="weekly-current-dates"></dd></div>
-        <div><dt>그 전주</dt><dd id="weekly-previous-dates"></dd></div>
+        <div><dt>선택한 주</dt><dd id="weekly-current-dates"></dd></div>
+        <div><dt>바로 전 주</dt><dd id="weekly-previous-dates"></dd></div>
       </dl>
       <h2 id="weekly-headline"></h2>
       <p class="weekly-note" id="weekly-breadth"></p>
@@ -76,13 +76,13 @@
         </div>
       </div>
       <p id="weekly-category" class="weekly-category" hidden></p>
-      <p id="weekly-recalculated" class="weekly-note" hidden>과거 회차는 현재 자료로 다시 계산했습니다.</p>
+      <p id="weekly-recalculated" class="weekly-note" hidden>이 회차는 현재 자료로 다시 계산했어요.</p>
     </header>
     <div class="weekly-sections">
       <section id="weekly-movers" hidden aria-labelledby="weekly-movers-title">
         <div class="weekly-section-head">
           <h2 id="weekly-movers-title">크게 움직인 품목</h2>
-          <p class="weekly-note">평균 거래가 · 그 전주 → 비교 주</p>
+          <p class="weekly-note">평균 거래가 · 바로 전 주에서 선택한 주로</p>
         </div>
         <div class="weekly-movers">
           <section class="weekly-panel weekly-risers">
@@ -106,13 +106,13 @@
       <section id="weekly-watch" class="weekly-panel" hidden aria-labelledby="weekly-watch-title">
         <div class="weekly-section-head">
           <h2 id="weekly-watch-title">내 관심 품목</h2>
-          <p class="weekly-note">평균 거래가 · 그 전주 → 비교 주</p>
+          <p class="weekly-note">평균 거래가 · 바로 전 주에서 선택한 주로</p>
         </div>
         <p class="weekly-note" id="weekly-watch-status" hidden></p>
         <ul class="weekly-price-list" id="weekly-watch-rows" hidden></ul>
       </section>
       <details id="weekly-calendar" class="weekly-disclosure" hidden>
-        <summary id="weekly-calendar-title">같은 주 던파 일정</summary>
+        <summary id="weekly-calendar-title">이 주의 던파 일정</summary>
         <ul class="weekly-calendar-list" id="weekly-calendar-rows"></ul>
       </details>
       <details id="weekly-details" class="weekly-disclosure" hidden>
@@ -139,7 +139,7 @@
         </div>
       </details>
       <details class="weekly-disclosure">
-        <summary>계산 기준과 자료 시각</summary>
+        <summary>계산 기준과 자료 날짜</summary>
         <div class="weekly-detail-body">
           <p id="weekly-coverage"></p>
           <p id="weekly-median" hidden></p>
@@ -151,6 +151,6 @@
   </article>
   <footer>네오플 오픈 API를 이용하는 비공식 개인 프로젝트입니다.</footer>
 </main>
-<script type="module" src="weekly.js?v=20261127-weekly-visual"></script>
+<script type="module" src="weekly.js?v=20261128-guided-copy"></script>
 </body>
 </html>

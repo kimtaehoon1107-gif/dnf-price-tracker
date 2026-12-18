@@ -53,7 +53,7 @@ function showPriceItems(id, rows, showDays = false) {
     arrow.setAttribute('aria-hidden', 'true');
     const latest = document.createElement('b');
     latest.textContent = `${format.format(item.latest.price)}골드`;
-    prices.setAttribute('aria-label', `그 전주 ${previous.textContent}골드, 비교 주 ${latest.textContent}`);
+    prices.setAttribute('aria-label', `바로 전 주 ${previous.textContent}골드, 선택한 주 ${latest.textContent}`);
     prices.append(previous, arrow, latest);
     row.append(link, change, prices);
     if (showDays) {
@@ -162,11 +162,11 @@ function showReport(report) {
   $('weekly-headline').textContent = mid === null ? '두 주를 비교할 자료가 부족해요'
     : up.length > down.length ? '오른 품목이 더 많았어요'
     : down.length > up.length ? '내린 품목이 더 많았어요'
-    : up.length === 0 ? '모든 비교 품목이 보합이었어요'
+    : up.length === 0 ? '비교한 품목은 모두 가격이 그대로였어요'
     : '오른 품목과 내린 품목 수가 같았어요';
   $('weekly-breadth').textContent = comparisons.length
-    ? `${comparisons.length}종의 주간 평균 거래가 비교`
-    : `각 주에 거래가 확인된 날이 ${report.minDays}일 이상인 품목이 있으면 표시됩니다.`;
+    ? `${comparisons.length}종의 평균 거래가를 비교했어요`
+    : `두 주 모두 거래 기록이 ${report.minDays}일 이상 있는 품목부터 비교할 수 있어요.`;
   $('weekly-distribution').hidden = !comparisons.length;
   for (const [key, count] of [['up', up.length], ['down', down.length], ['flat', unchanged]]) {
     $(`weekly-${key}-count`).textContent = count;
@@ -187,7 +187,7 @@ function showReport(report) {
   $('weekly-coverage').textContent =
     `${population}${comparisons.length}종을 비교했습니다. 월요일 0시부터 일요일까지를 한 주로 보고, 두 주에 각각 거래가 ${report.minDays}일 이상 관측된 품목을 비교합니다.`;
   $('weekly-median').hidden = mid === null;
-  if (mid !== null) $('weekly-median').textContent = `품목별 등락률의 중앙값은 ${changeText(mid)}입니다.`;
+  if (mid !== null) $('weekly-median').textContent = `품목별 가격 변화율의 가운데 값은 ${changeText(mid)}예요.`;
   $('weekly-asof').textContent = `비교 기간 종료일 ${latestWeek.end.replaceAll('-', '.')} (KST). 현재 공개 자료 기준 ${new Date(latestReport.dataThrough).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })} KST.`;
   showCalendar(latestWeek);
 
@@ -233,7 +233,7 @@ try {
   showReport(latestReport);
 } catch (error) {
   console.error(error);
-  $('weekly-status').textContent = '주간 시황을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.';
+  $('weekly-status').textContent = '주간 시황을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.';
 }
 
 if (latestReport) {

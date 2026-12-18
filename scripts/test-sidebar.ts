@@ -12,7 +12,7 @@ assert.equal(updateRows(html('1/1(금) 업데이트','2026.12.31'))[0].date,'202
 assert.deepEqual(updateHeadings('<h1>메뉴</h1><div class="bd_viewcont"><h1>밸런스</h1><h2>아이템</h2><article class="bdview_btnarea"><h1>보안</h1>'),['밸런스']);
 console.log('sidebar 순위·캘린더 검사 통과');
 
-const { periodRows, uniquePeriods } = await import('../src/update-calendar.ts');
+const { periodRows, parsePeriodList, uniquePeriods, mergeCalendarHistory } = await import('../src/update-calendar.ts');
 const { periodsOnDate } = await import('../web/sidebar-model.js');
 const eventHtml = `<li class="title" onclick="window.location.href='/pg/example';"><b>여름 이벤트</b><span>2026.08.01 ~ 2026.08.20</span></li>`;
 const period=periodRows(eventHtml,'event')[0];
@@ -22,6 +22,16 @@ assert.equal(periodsOnDate([period],'2026-08-20')[0].phase,'종료');
 assert.equal(periodsOnDate([period],'2026-08-10')[0].phase,'기간 중');
 assert.equal(periodsOnDate([period],'2026-08-21').length,0);
 assert.equal(periodRows(eventHtml.replace("/pg/example","javascript:evil"),'event').length,0);
+const officialFestival = `<li class="title" onclick="window.location.href='\\/pr/dnffestival26';"><b>2026 던파 페스티벌</b><span>2026.11.20 ~ 2026.12.20</span></li>`;
+const officialPreview = `<li class="title" onclick="window.location.href='\\/pg/returntoaradmmxxvii';"><b>제국 전쟁 업데이트 프리뷰</b><span>2026.12.18 ~ 2027.01.28</span></li>`;
+const officialShopLink = `<li class="title" onclick="window.location.href='\\/community/news/seriashop/672';"><b>윈터 특제 피로도 회복의 비약</b><span>2026.11.12 ~ 2026.12.31</span></li>`;
+const coupon = `<li onclick="javascript:$.neople.openCouponPop()"><b>쿠폰 입력</b><span>2025.12.18 ~ 2026.12.31</span></li>`;
+const broken = eventHtml.replace('/pg/example', 'https://example.com/evil');
+const parsed = parsePeriodList(officialFestival + officialPreview + officialShopLink + coupon + broken, 'event');
+assert.deepEqual(parsed.periods.map(row => row.url), ['https://df.nexon.com/pr/dnffestival26','https://df.nexon.com/pg/returntoaradmmxxvii','https://df.nexon.com/community/news/seriashop/672']);
+assert.deepEqual(parsed.skipped, ['여름 이벤트']);
+assert.equal(parsed.candidates, 4);
+assert.equal(parsePeriodList(officialPreview.replace('2026.12.18 ~ 2027.01.28','기간 미정'), 'event').skipped.length, 1);
 const open=periodRows(eventHtml.replace('2026.08.20',''),'event')[0];
 assert.equal(open.endDate,null);
 assert.equal(periodsOnDate([open],'2026-09-01')[0].phase,'기간 중');
@@ -34,6 +44,15 @@ assert.equal(periodRows(eventHtml.replace('<b>','<img src="https://example.com/a
 assert.equal(periodRows(`<ul data-id="123"><li>${imageTag}</li><li><b>여름 패키지</b></li><li>2026.08.01 ~ 2026.08.20</li></ul>`,'seriashop')[0].thumbnail, officialImage);
 assert.equal(uniquePeriods([{...shop,source:'event'},shop]).length,1);
 assert.equal(uniquePeriods([shop,{...shop,source:'event'}])[0].source,'seriashop');
+assert.equal(uniquePeriods([shop,{...shop,id:'seriashop:next',startDate:'2027-08-01'}]).length,2);
+const seedEntry = {id:'notice:1',title:'수동 방송',date:'2026-12-18',headings:[],url:'https://df.nexon.com/community/news/notice/1'};
+const publishedEntry = {id:'2',title:'운영 공지',date:'2026-12-17',headings:[],url:'https://df.nexon.com/community/news/update/2'};
+const merged = mergeCalendarHistory({checkedAt:'2026-10-10T00:00:00Z',entries:[seedEntry],periods:[period],periodCheckedAt:{event:'2026-10-10T00:00:00Z'}},
+  {checkedAt:'2026-12-18T17:05:00Z',entries:[publishedEntry],periods:[parsed.periods[0]],periodCheckedAt:{event:'2026-12-18T17:05:00Z'}});
+assert.deepEqual(merged.entries.map((row: any) => row.id), ['notice:1','2']);
+assert.equal(merged.periods.length,2);
+assert.equal(merged.periodCheckedAt.event,'2026-12-18T17:05:00Z');
+assert.throws(()=>mergeCalendarHistory({entries:[],periods:[]},{checkedAt:'2026-12-18T17:05:00Z',entries:[{...publishedEntry,url:'https://example.com/fake'}],periods:[]}));
 
 assert.deepEqual(updateHeadings('<div class="bd_viewcont"><h1>캐릭터 밸런스 패치</h1><h2>소드마스터</h2><h1>개선 및 변경 사항</h1><h1>버그 수정</h1><h1>기타</h1>'), ['캐릭터 밸런스 패치','개선 및 변경 사항','버그 수정']);
 assert.deepEqual(updateHeadings('<div class="bd_viewcont"><h2>하위 항목만 있음</h2>'), []);
