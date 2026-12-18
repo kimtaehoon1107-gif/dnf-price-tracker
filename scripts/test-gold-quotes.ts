@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { quoteFromTitle, aggregateGoldQuotes, appendGoldBatch } from '../src/gold-quotes.ts';
+assert.equal(quoteFromTitle('630 : 1 4천만골 팝니다'),630);
+assert.equal(quoteFromTitle('720=100만 골드팜'),720);
+assert.equal(quoteFromTitle('1:590 / 5억 골드 팝니다'),590);
+assert.equal(quoteFromTitle('100만 골드당 670원'),670);
+assert.equal(quoteFromTitle('10골고 27000팝니다'),null);
+assert.equal(quoteFromTitle('세라 7800:1 급처'),null);
+assert.equal(quoteFromTitle('650:1 또는 660:1'),null);
+const data={throughDate:'2026-12-17',days:[{date:'2026-12-17',meanWonPerMillionGold:640,sampleCount:1}],totalSamples:1,collection:{reviewedPostCount:3,titlesWithQuoteCount:2}};
+const posts=[{id:1,date:'2026-12-18',title:'630:1',author:'a'},{id:2,date:'2026-12-18',title:'670:1',author:'a'},{id:3,date:'2026-12-18',title:'690:1',author:'b'},
+  {id:4,date:'2026-12-18',title:'패키지 판매',author:'c'},{id:5,date:'2026-12-19',title:'900:1',author:'c'}];
+const batch=aggregateGoldQuotes(posts,'2026-12-18','2026-12-18','2026-12-19');
+assert.deepEqual(batch.days,[{date:'2026-12-18',meanWonPerMillionGold:680,sampleCount:2}]);
+assert.equal(batch.reviewed,4);assert.equal(batch.quotes,3);
+const updated=appendGoldBatch(data,batch);
+assert.deepEqual(updated.days.slice(0,1),data.days);assert.equal(updated.totalSamples,3);
+assert.throws(()=>appendGoldBatch(updated,batch));assert.throws(()=>appendGoldBatch(data,{...batch,through:'2026-12-19'}));
+const published=JSON.parse(readFileSync('web/gold-data.json','utf8'));
+assert.equal(published.totalSamples,published.days.reduce((sum:number,day:any)=>sum+day.sampleCount,0));
+assert(published.days.every((day:any,i:number)=>!i||day.date>published.days[i-1].date));
+console.log('골드 시세: 단가 명시·동일 작성자 최신글·완료 날짜·기존 기록 보존 통과');

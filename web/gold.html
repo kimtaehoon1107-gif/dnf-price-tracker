@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>골드 시세 · 던파 경매장</title>
+<meta name="description" content="던거카 판매글을 바탕으로 100만 골드당 평균 제시가를 날짜별로 확인합니다.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="pretendard-400-600.css?v=20261010-fonts" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="pretendard-400-600.css?v=20261010-fonts"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
+<link rel="stylesheet" href="style.css?v=20261125-market">
+<link rel="stylesheet" href="gold.css?v=20261219-daily">
+<meta property="og:title" content="골드 시세 · 던파 경매장">
+<meta property="og:description" content="던거카 판매글 기준 100만 골드당 일별 평균 제시가와 표본 수">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="던파 경매장 시세 추적기">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://kimtaehoon1107-gif.github.io/dnf-price-tracker/gold.html">
+<meta property="og:image" content="https://kimtaehoon1107-gif.github.io/dnf-price-tracker/og-image.png?v=20261010-og-chart">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="던파 경매장 시세 추적기 — 아이템별 가격 흐름, 관측 거래량, 매물 현황">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<header class="top">
+  <div class="inner">
+    <a class="brand" href="index.html">던파 경매장</a>
+    <nav aria-label="주 메뉴">
+      <a href="index.html" class="on">시세</a>
+      <a href="weekly.html">주간 시황</a>
+      <a href="ranking.html">TOP100</a>
+      <a href="analysis.html">분석</a>
+      <a href="research.html">실험</a>
+      <a href="guide.html">지표</a>
+      <a href="https://github.com/kimtaehoon1107-gif/dnf-price-tracker" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <details class="mobile-menu">
+      <summary>메뉴</summary>
+      <nav aria-label="모바일 주 메뉴">
+        <a href="index.html" class="on">시세</a>
+        <a href="weekly.html">주간 시황</a>
+        <a href="ranking.html">TOP100</a>
+        <a href="analysis.html">분석</a>
+        <a href="research.html">실험</a>
+        <a href="guide.html">지표</a>
+        <a href="https://github.com/kimtaehoon1107-gif/dnf-price-tracker" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </details>
+  </div>
+</header>
+<main class="wrap gold-page">
+  <a class="gold-back" href="index.html">← 시세 홈</a>
+  <h1 class="page-title">골드 시세</h1>
+  <p class="gold-subtitle">던거카 판매글 기준 · 100만 골드당 원</p>
+  <p id="gold-status" role="status">골드 시세를 불러오는 중입니다.</p>
+  <p id="gold-review-status" class="gold-review-status" role="status" hidden></p>
+  <section class="gold-card" id="gold-card" aria-label="일별 골드 시세 차트" hidden>
+    <div class="gold-card-head">
+      <div>
+        <div class="gold-label" id="gold-latest-date"></div>
+        <div class="gold-price"><strong id="gold-latest-price"></strong><span>원</span></div>
+        <p class="gold-change" id="gold-change"></p>
+      </div>
+      <div class="gold-period" role="group" aria-label="차트 표시 기간">
+        <button type="button" data-days="7" aria-pressed="false">7일</button>
+        <button type="button" data-days="30" aria-pressed="false">30일</button>
+        <button type="button" data-days="0" aria-pressed="true">전체</button>
+      </div>
+    </div>
+    <div class="gold-chart-meta">
+      <h2>일별 평균 제시가</h2>
+      <span id="gold-range"></span>
+    </div>
+    <svg id="gold-chart" role="img" tabindex="0" aria-label="날짜별 평균 제시가 선 차트" aria-describedby="gold-chart-help"></svg>
+    <p class="sr-only" id="gold-chart-help">차트의 날짜를 누르거나 왼쪽과 오른쪽 화살표로 이동하세요.</p>
+    <div class="gold-selection">
+      <span class="gold-label">선택한 날짜</span>
+      <p id="gold-selection" aria-live="polite"></p>
+    </div>
+  </section>
+  <details class="gold-details" id="gold-details" hidden>
+    <summary>날짜별 기록 보기</summary>
+    <table>
+      <thead><tr><th scope="col">날짜 (KST)</th><th scope="col">100만 골드당</th><th scope="col">표본</th></tr></thead>
+      <tbody id="gold-rows"></tbody>
+    </table>
+  </details>
+  <section class="gold-source" aria-labelledby="gold-source-title">
+    <h2 id="gold-source-title">집계 기준</h2>
+    <p>판매글 제목에 나온 100만 골드당 제시가의 산술평균이에요. 한국시간 기준으로 작성자마다 그날 단가가 확인되는 최신 글 한 건을 반영합니다. 실제 거래 완료 가격과 거래량은 확인하기 어려워요.</p>
+    <p>단가가 명시되지 않았거나 여러 단가가 섞인 제목은 제외하며, 확인된 판매글이 없는 날짜는 차트에서 비워 둡니다.</p>
+    <p><a href="https://cafe.naver.com/f-e/cafes/28708020/menus/35" target="_blank" rel="noopener">던거카 ‘팝니다’</a><span id="gold-checked"></span></p>
+  </section>
+</main>
+<script type="module" src="gold.js?v=20261219-daily"></script>
+</body>
+</html>

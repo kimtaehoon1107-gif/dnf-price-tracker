@@ -690,7 +690,7 @@ function marketSearchHTML() {
     <h2 class="market-list-title" id="market-list-title">경매장 시세</h2>
     <div class="market-actions">
       <input id="market-search" type="search" aria-label="아이템 시세와 거래대금 순위 검색" placeholder="아이템 이름으로 검색" autocomplete="off" value="${esc(marketQuery)}">
-      <a href="weekly.html">주간 시황 보기</a>
+      <div class="market-links"><a href="weekly.html">주간 시황</a><a href="gold.html">골드 시세</a></div>
     </div>
     <div class="market-examples" aria-label="추천 검색어">
       ${['무큐', '바니바니', '순례의 증표'].map((name) => `<button type="button" data-market-example="${name}">${name}</button>`).join('')}
