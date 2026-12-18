@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="pretendard-400-600.css?v=20261010-fonts"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
 <link rel="stylesheet" href="style.css?v=20261125-market">
-<link rel="stylesheet" href="weekly.css?v=20261127-weekly-visual">
+<link rel="stylesheet" href="weekly.css?v=20261219-market-visual">
 <meta property="og:title" content="주간 경매장 시황">
 <meta property="og:description" content="지난주와 그 전주의 평균 거래가와 관측 수량을 비교합니다.">
 <meta property="og:type" content="website">
@@ -88,21 +88,17 @@
           <section class="weekly-panel weekly-risers">
             <h3><span aria-hidden="true">↗</span> 가장 많이 오른 품목</h3>
             <ul class="weekly-price-list" id="weekly-up"></ul>
-            <details class="weekly-more" id="weekly-up-more" hidden>
-              <summary id="weekly-up-more-title">상승 품목 더 보기</summary>
-              <ul class="weekly-price-list" id="weekly-up-rest"></ul>
-            </details>
           </section>
           <section class="weekly-panel weekly-fallers">
             <h3><span aria-hidden="true">↘</span> 가장 많이 내린 품목</h3>
             <ul class="weekly-price-list" id="weekly-down"></ul>
-            <details class="weekly-more" id="weekly-down-more" hidden>
-              <summary id="weekly-down-more-title">하락 품목 더 보기</summary>
-              <ul class="weekly-price-list" id="weekly-down-rest"></ul>
-            </details>
           </section>
         </div>
       </section>
+      <details id="weekly-categories" class="weekly-disclosure" hidden>
+        <summary>종류별 상승·하락 분포</summary>
+        <div class="weekly-detail-body" id="weekly-category-chart"></div>
+      </details>
       <section id="weekly-watch" class="weekly-panel" hidden aria-labelledby="weekly-watch-title">
         <div class="weekly-section-head">
           <h2 id="weekly-watch-title">내 관심 품목</h2>
@@ -131,6 +127,7 @@
         <summary>품목별 4주 가격 보기</summary>
         <div class="weekly-detail-body">
           <label class="weekly-select"><span>비교할 품목</span><select id="weekly-history-item"></select></label>
+          <div id="weekly-history-chart" class="weekly-history-chart" aria-label="최근 네 주 평균 거래가" aria-hidden="true"></div>
           <table>
             <caption class="sr-only">주별 평균 거래가와 관측 수량</caption>
             <thead><tr><th scope="col">주간</th><th scope="col">평균 거래가</th><th scope="col">관측 수량</th></tr></thead>
@@ -151,6 +148,6 @@
   </article>
   <footer>네오플 오픈 API를 이용하는 비공식 개인 프로젝트입니다.</footer>
 </main>
-<script type="module" src="weekly.js?v=20261128-guided-copy"></script>
+<script type="module" src="weekly.js?v=20261219-market-visual"></script>
 </body>
 </html>

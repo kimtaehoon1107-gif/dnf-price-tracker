@@ -19,6 +19,7 @@ import { cardWeekday, type CardWeekdayDay } from '../src/card-weekday.ts';
 import { researchExport } from '../src/research-export.ts';
 import { weekdayTrend, WEEKDAY_MIN_WEEKS } from '../src/weekday-trend.ts';
 import { summarizeWeekdays } from './metrics.js';
+import { packageDailyMargins } from './package.js';
 import { exportSeasonal } from '../src/seasonal-export.ts';
 import { splitSeries, askGapPath } from '../src/series-split.ts';
 import { gameDayTurnover } from '../src/build-game-day-turnover.ts';
@@ -535,7 +536,11 @@ const legendaryRows = (await history('legendaryRows', 'captured_at', ['captured_
       min_unit_price, min_item_name, p10, median, scanned, with_listings, total_listings,
       to_jsonb(legendary_card_floor)->'cheapest10' AS cheapest10
     FROM legendary_card_floor WHERE upgrade = 0 ORDER BY captured_at, id`)).rows;
-const research = { ...await researchExport(client, quality.checkedAt, quality.through, historyCache, true), bunnyMargin };
+const forestMargin = { pkg: pkg?.vwap ?? null, pkgN: pkg?.n ?? 0, parts, partsComplete,
+  partsSum: parts.reduce((s, r) => s + r.vwap, 0), fee: 0.03, event: packageEvent };
+const bunnyDaily = packageDailyMargins(bunny.items.map(item => item.id), dailyBy,
+  new Date(quality.through).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }), bunnyMargin.fee);
+const research = { ...await researchExport(client, quality.checkedAt, quality.through, historyCache, true), bunnyMargin, bunnyDaily, forestMargin };
 writeFileSync(`${OUT}/data/research.json`, JSON.stringify(research));
 const legendary = legendaryRows.slice(-1);
 writeFileSync(`${OUT}/data/legendary.json`, JSON.stringify(legendarySeries(legendaryRows, quality.checkedAt)));
@@ -693,11 +698,7 @@ writeFileSync(`${OUT}/data/summary.json`, JSON.stringify({
   cardWeekday: cardWeekdaySummary,
   weekdayTrends,
   bunnyMargin,
-  margin: {
-    pkg: pkg?.vwap ?? null, pkgN: pkg?.n ?? 0, parts, partsComplete,
-    partsSum: parts.reduce((s, r) => s + r.vwap, 0), fee: 0.03,
-    event: packageEvent,
-  },
+  margin: forestMargin,
 }));
 
 for (const f of ['index.html', 'ranking.html', 'analysis.html', 'guide.html', 'guide.js', 'feedback.html', 'feedback.js', 'feedback.css', 'chat.js', 'chat.css', 'summary-data.js', 'favicon.svg', 'og-image.png', 'pretendard-400-600.css', 'app.js', 'price-distribution.js', 'price-distribution.css', 'sidebar.js', 'sidebar.css', 'sidebar-model.js', 'update-calendar.json', 'metrics.js', 'ranking.js', 'style.css', 'research.html', 'research.js', 'research-ui.js', 'research.css', 'package.js', 'package.css']) copyFileSync(`web/${f}`, `${OUT}/${f}`);

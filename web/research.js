@@ -1,5 +1,5 @@
 import { esc, fmt, timeText, plot, renderForecast, palette, legendKey } from './research-ui.js?v=20261007-review';
-import { bunnyPackagePanelHTML } from './package.js?v=20261112-bunny';
+import { bunnyPackagePanelHTML, packagePanelHTML } from './package.js?v=20261219-margin';
 
 let data, dataPromise, disposers = [];
 const view = document.getElementById('view');
@@ -26,28 +26,24 @@ function groups() {
   view.innerHTML = `<h2 class="sr-only">종류별 지수·예측</h2>
     <label class="research-label" for="group-select">비교할 종류</label>
     <select id="group-select" class="research-select">${groups.map((g) => `<option value="${g.id}" ${g.id === s.id ? 'selected' : ''}>${esc(g.label)} · ${g.basket.members.length}종</option>`).join('')}</select>
-    ${small.length ? `<p class="hint">화면 정리를 위해 기본 목록에는 구성 ${MIN_MEMBERS}종 이상인 지수만 표시합니다.
-      <button type="button" class="link-btn" id="toggle-small">${showSmall ? '기본 목록으로' : `소수 구성 ${small.length}개도 보기`}</button>
-      (${small.map((g) => `${esc(g.label)} ${g.basket.members.length}종`).join(' · ')}) 소수 구성도 발행·평가 기록은 그대로 보존합니다.</p>` : ''}
-    <section class="panel"><h3>구성이 고정된 ${esc(s.label)} 지수</h3>
-      <p class="desc">${esc(basis)} · 기준 주간 ${esc(b.baseDate)}에 고정한 각 종목 기준 가격으로 나눈 뒤 동일 비중으로 평균합니다. ${b.basis === 'trade' ? '체결 지수의 분자는 이상치 제외 일평균이며, 기존 기준 가격·구성은 유지합니다.' : '카드 호가는 체결 이상치 제외 대상이 아닙니다.'}</p>
-      <div class="kv research-kv"><div><div class="k">최근 유효 지수 · ${esc(lastValid?.d ?? '없음')}</div><div class="v">${fmt(lastValid?.value, 2)}</div></div>
-        <div><div class="k">${esc(lastDay?.d ?? '')} 관측 구성종목</div><div class="v">${lastDay?.coverage ?? 0}<small> / ${b.members.length}종</small></div></div></div>
-      <p class="hint">${b.members.length < MIN_MEMBERS ? `구성이 ${b.members.length}종이라 개별 아이템의 흐름에 가깝습니다. ` : ''}매일 동일한 종목을 비교하며 하나라도 관측이 없으면 그날 지수는 공백입니다.
-        ${b.basis === 'trade' ? '무거래일·수집 누락은 보간하지 않습니다. 적은 체결로 계산된 일평균도 포함됩니다.' : '카드 호가는 시간별 마지막 관측을 평균하며 하루 18시간 이상이어야 사용합니다.'}
-        2026-09-16에 정한 구성을 과거에도 적용한 설명용 지수입니다. 당시 시장 전체를 재현한 지수나 과거 투자 성과가 아닙니다.</p>
-    </section>
-    <details class="panel"><summary>정제 전 발행 예측·평가 기록 보기</summary><p class="hint">기존 발행 기록은 원본 체결 기준입니다. 아래 실측·예측·성적은 정제한 현재 지수와 구분해 보존합니다.</p><div id="group-forecast"></div></details>
-    <section class="panel"><h3>구성 아이템별 흐름</h3><p class="desc">등급·종류별 움직임이 같은 방향인지 비교합니다. 선택한 아이템도 자신의 기준 주간 평균이 100입니다.</p>
+    ${small.length ? `<button type="button" class="link-btn" id="toggle-small">${showSmall ? '기본 목록으로' : `소수 구성 ${small.length}개도 보기`}</button>` : ''}
+    <section class="panel"><h3>${esc(s.label)} 지수</h3>
+      <div class="kv research-kv group-summary"><div><div class="k">최근 지수</div><div class="v">${fmt(lastValid?.value, 2)}</div></div>
+        <div><div class="k">기준 대비</div><div class="v">${lastValid ? signed(lastValid.value - 100) : '관측 대기'}</div></div>
+        <div><div class="k">관측 품목</div><div class="v">${lastDay?.coverage ?? 0}<small> / ${b.members.length}종</small></div></div></div>
+      <p class="desc">자료 ${esc(lastValid?.d ?? '없음')} · 기준 ${esc(b.baseDate)} = 100</p>
       <label for="member-select" class="research-label">비교할 구성 아이템</label>
       <select id="member-select" class="research-select">${s.members.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
       <div class="stock-legend">${legendKey(colors.ink, '전체 지수')}${legendKey(colors.blue, '선택한 아이템')}</div><div id="member-chart" class="chart"></div>
+      <details class="research-details"><summary>지수 계산 방법</summary><p class="desc">${esc(basis)} · 기준 주간의 각 종목 기준 가격으로 나눈 뒤 동일 비중으로 평균합니다. 선택한 아이템도 자신의 기준 주간 평균이 100입니다. ${b.basis === 'trade' ? '이상치 제외 일평균이며 기존 기준 가격·구성은 유지합니다.' : '카드 호가는 체결 이상치 제외 대상이 아닙니다.'}</p>
+      <p class="hint">${b.members.length < MIN_MEMBERS ? `구성이 ${b.members.length}종이라 개별 아이템의 흐름에 가깝습니다. ` : ''}매일 동일한 종목을 비교하며 하나라도 관측이 없으면 그날 지수는 공백입니다. ${b.basis === 'trade' ? '무거래일·수집 누락은 보간하지 않습니다. 적은 체결로 계산된 일평균도 포함됩니다.' : '카드 호가는 시간별 마지막 관측을 평균하며 하루 18시간 이상이어야 사용합니다.'} 2026-09-16에 정한 구성을 과거에도 적용한 설명용 지수입니다.</p></details>
       <details class="research-details"><summary>고정 구성 ${b.members.length}종 · 제외 ${b.excluded?.length ?? 0}종과 기준 가격</summary>
         <div class="table-scroll"><table><thead><tr><th>아이템</th><th>기준 주간 평균</th><th>기준 관측일</th></tr></thead><tbody>
           ${b.members.map((m) => `<tr><th><a href="index.html#${m.id}">${esc(m.name)}</a></th><td>${fmt(m.base, 0)} 골드</td><td>${m.baseDays}일</td></tr>`).join('')}
         </tbody></table></div>${(b.excluded ?? []).map((m) => `<p>${esc(m.name)}: ${esc(m.reason)}</p>`).join('')}
         <p class="hint">기준 주간에 유효 관측 3일 이상인 종목으로 고정했습니다. 신규 종목은 자동 편입하지 않습니다. 종결 교체 시에는 새 버전 지수로 분리해야 합니다.</p>
-      </details></section>`;
+      </details></section>
+    <details class="panel"><summary>정제 전 발행 예측·평가 기록 보기</summary><p class="hint">기존 발행 기록은 원본 체결 기준입니다. 아래 실측·예측·성적은 정제한 현재 지수와 구분해 보존합니다.</p><div id="group-forecast"></div></details>`;
   document.getElementById('group-select').onchange = (e) => { location.hash = `groups/${e.target.value}`; };
   const toggle = document.getElementById('toggle-small');
   if (toggle) toggle.onclick = () => {
@@ -77,16 +73,33 @@ function groups() {
 }
 
 function packageStudy() {
+  const forest = location.hash === '#package/forest';
+  const picker = `<nav class="research-tabs package-picker" aria-label="패키지 선택"><a href="#package/bunny"${forest ? '' : ' class="on" aria-current="page"'}>바니바니</a><a href="#package/forest"${forest ? ' class="on" aria-current="page"' : ''}>숲속의 유랑악단</a></nav>`;
   const p = data.package;
-  const bunny = bunnyPackagePanelHTML(data.bunnyMargin);
-  if (!p.event) { view.innerHTML = bunny || '<div class="panel">연결된 패키지 이벤트가 없습니다.</div>'; return; }
+  if (!forest) {
+    const bunny = bunnyPackagePanelHTML(data.bunnyMargin);
+    const days = data.bunnyDaily ?? [];
+    const colors = palette();
+    const points = key => days.map(day => ({d:day.d,value:day[key]}));
+    view.innerHTML = `${picker}${bunny || '<div class="panel">바니바니 자료를 기다리고 있어요.</div>'}
+      <p class="hint">판매기간 2026.11.12~12.31 · <a href="https://df.nexon.com/community/news/event/list">공식 목록 기준</a></p>
+      <section class="panel"><h3>본체와 구성 상자 가격</h3><p class="desc">완료 일봉의 수량 가중 평균 거래가. 같은 날 구성 상자 3종 모두 관측된 날에 합계가 표시돼요.</p>
+        <div class="stock-legend">${legendKey(colors.ink,'본체')}${legendKey(colors.warm,'구성품 합계')}</div><div class="chart" id="bunny-price-chart"></div></section>
+      <section class="panel"><h3>일별 해체 마진</h3><p class="desc">같은 날 모든 구성품과 본체 거래가 확인되면 수수료 3%를 반영해 계산해요. 빠진 날짜는 공백이에요.</p><div class="chart" id="bunny-margin-chart"></div></section>`;
+    if (days.some(day => day.price !== null || day.parts !== null)) disposers.push(plot(document.getElementById('bunny-price-chart'),[{label:'본체',color:colors.ink,points:points('price')},{label:'구성품 합계',color:colors.warm,points:points('parts')}],'골드'));
+    else document.getElementById('bunny-price-chart').textContent = '완료 일봉을 기다리고 있어요.';
+    if (days.some(day => day.margin !== null)) disposers.push(plot(document.getElementById('bunny-margin-chart'),[{label:'해체 마진',color:colors.blue,points:points('margin')}],'%'));
+    else document.getElementById('bunny-margin-chart').textContent = '본체와 모든 구성 상자의 관측을 기다리고 있어요.';
+    return;
+  }
+  if (!p.event) { view.innerHTML = picker + '<div class="panel">연결된 패키지 이벤트가 없습니다.</div>'; return; }
   const labels = { price: '패키지 체결 VWAP', parts: '구성품 5종 합계', margin: '수수료 반영 해체 마진', qty: 'API 관측 체결 수량', stock: '관측 매물 잔량', benchmark: p.benchmark };
   const colors = palette();
   // 판매 종료는 대상이 삭제돼 사후 비교가 불가능하고, 출시는 관측 시작 전이다. 계산 가능한 단계만 고르게 한다.
   const usable = p.stages.map((s, i) => ({ s, i })).filter(({ s }) => !s.unavailableReason && s.label !== '판매 종료' && s.metrics?.price?.ready);
   const why = (s) => s.unavailableReason ?? (s.date < p.firstObserved ? `관측 시작(${p.firstObserved}) 전이라 이전 가격을 복원할 수 없습니다.` : '전후 7일 관측이 아직 채워지지 않았습니다.');
   view.innerHTML = `<h2 class="sr-only">패키지 이벤트</h2>
-  ${bunny}
+  ${picker}${data.forestMargin ? packagePanelHTML({margin:data.forestMargin}, false) : ''}
   <section class="panel"><h3>${esc(p.event.name)} · 이벤트 관측</h3>
     <p class="desc">출시 ${esc(p.event.starts)} · 판매 종료 ${esc(p.event.ends)} · 완료 일봉 첫 관측 ${esc(p.firstObserved ?? '없음')}</p>
     ${p.schedule ? `<div class="research-status"><b>판매 기간 연장 · 구성품 삭제 12월 31일 06:00 KST</b>
@@ -149,7 +162,7 @@ function packageStudy() {
 // 예측 비교는 research.json 없이 자기 자료만 쓰므로 그 탭에서는 기다리지 않는다.
 const TABS = { groups: '#groups', review: '#forecast-review', package: '#package' };
 const TITLES = { groups: '종류별 추세와 패키지 분석', review: '품목별 예측 비교', package: '패키지 이벤트' };
-const currentTab = () => location.hash.startsWith('#forecast-review') ? 'review' : location.hash === '#package' ? 'package' : 'groups';
+const currentTab = () => location.hash.startsWith('#forecast-review') ? 'review' : location.hash === '#package' || location.hash.startsWith('#package/') ? 'package' : 'groups';
 // research.html 머리말이 먼저 시작해 둔 요청이 있으면 이어받는다(모듈 로딩과 데이터 요청을 겹치게 하려는 것).
 const loadData = () => dataPromise ??= Promise.resolve(window.__research ?? fetch('data/research.json', { cache: 'no-cache' }))
   .then((response) => { if (!response.ok) throw new Error('데이터 응답 실패'); return response.json(); })

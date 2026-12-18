@@ -987,6 +987,11 @@ h3.sub {
 .market-quick-card:hover { border-color: var(--blue); }
 .market-quick-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .market-quick-card .nm strong { min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.market-quick-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.market-quick-heading .nm { min-width: 0; }
+.market-quick-change { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.market-quick-change b, .market-quick-change small { display: block; }
+.market-quick-change small { font-size: 11px; color: var(--ink-3); }
 .market-quick-prices {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
   border-top: 1px solid var(--line); margin-top: 8px; padding-top: 7px; line-height: 1.4;
@@ -1033,9 +1038,12 @@ header.top nav a.on { font-weight: 700; text-decoration: underline; text-underli
 .detail-overview .bigchg { margin: 0; }
 .detail-overview .bigchg span { color: var(--ink-2); font-size: 13px; font-weight: 500; }
 .quantity-quote {
-  max-width: 600px; margin-top: 12px; padding: 10px 12px;
+  max-width: none; margin: 0 0 14px; padding: 14px 18px;
   border: 1px solid var(--line-2); border-radius: 12px; background: var(--card);
 }
+.quantity-jump { margin-top: 8px; padding: 7px 12px; min-height: 44px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--card); color: var(--blue); font: inherit; font-weight: 600; cursor: pointer; }
+.quantity-jump:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#quantity-quote-panel { scroll-margin-top: 105px; }
 .quantity-quote-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; margin-bottom: 6px; }
 .quantity-quote h3 { margin: 0; font-size: 16px; }
 .quantity-quote-head small { color: var(--ink-3); font-size: 12px; }
@@ -1054,6 +1062,11 @@ header.top nav a.on { font-weight: 700; text-decoration: underline; text-underli
 .quantity-shortage { margin: 8px 0; color: var(--ink-2); }
 .price-context { margin: 10px 0 14px; padding: 12px 14px; border-radius: 8px; background: var(--page); color: var(--ink-2); font-size: 14px; }
 .price-context b { color: var(--ink); }
+.price-position-visual { display: block; margin: 14px 9px 2px; }
+.price-position-track { display: block; position: relative; height: 9px; border-radius: 8px; background: linear-gradient(90deg, #97b8e7, #dce5ef 50%, #eeb7af); }
+.price-position-track i { position: absolute; top: 50%; width: 15px; height: 15px; transform: translate(-50%, -50%); border: 2px solid white; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.price-position-labels { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; color: var(--ink-2); }
+.price-position-dates { display: block; color: var(--ink-2); font-size: 12px; }
 .detail-jumps { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
 .market-overview { margin: 0 0 12px; }
 .market-overview[open] .cards { margin: 8px 0 0; }

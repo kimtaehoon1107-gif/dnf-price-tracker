@@ -2,7 +2,7 @@ import { loadSummary } from "./summary-data.js?v=20261010-ux-polish";
 // 대시보드 + 아이템 상세. 해시 라우팅으로 한 페이지에서 처리한다.
 
 import { askGap, representativePrice, matchesCategory, summarizeWeekdays, pricePosition, marketSearchTerm, marketWatchKey, readMarketWatch } from './metrics.js?v=20261125-market-review';
-import { packagePanelHTML, bunnyPackagePanelHTML } from './package.js?v=20261112-bunny';
+import { packagePanelHTML, bunnyPackagePanelHTML } from './package.js?v=20261219-margin';
 
 const fmt = (n, d = 0) => n === null || n === undefined || !isFinite(n)
   ? '-' : Number(n).toLocaleString('ko-KR', { maximumFractionDigits: d });
@@ -649,16 +649,17 @@ function marketQuickCardHTML(item) {
   const isCard = item.price_basis === 'ask0';
   const hasTrade = !isCard && item.last_price > 0 && Number.isFinite(Date.parse(item.last_trade_at));
   const hasAsk = item.min_ask > 0 && item.listings !== 0;
+  const change = item.vwap24 > 0 && item.vwap_prev > 0 ? (item.vwap24 / item.vwap_prev - 1) * 100 : null;
   const quote = (label, price, at, missing) => `<div>
     <span class="market-quote-label">${label}</span>
     ${price > 0 ? `<b class="market-quote-value">${fmt(price)}<small>골드</small></b>` : `<span class="market-quote-missing">${missing}</span>`}
     ${Number.isFinite(Date.parse(at)) ? `<time datetime="${esc(at)}">${priceTime(at)} KST</time>` : ''}
   </div>`;
   return `<a class="market-quick-card" id="watch-${encodeURIComponent(item.item_id)}" href="#${encodeURIComponent(item.item_id)}">
-    <span class="nm">
+    <span class="market-quick-heading"><span class="nm">
       ${item.img ? `<img src="${esc(item.img)}" alt="" loading="lazy" width="32" height="32">` : ''}
       <strong>${esc(item.item_name)}</strong>
-    </span>
+    </span>${Number.isFinite(change) ? `<span class="market-quick-change"><b class="${cls(change)}">${pct(change)}</b><small>24시간 평균</small></span>` : ''}</span>
     <div class="market-quick-prices">
       ${quote('최근 거래가', hasTrade ? item.last_price : null, hasTrade ? item.last_trade_at : null, isCard ? '매물가만 확인' : '거래 기록 없음')}
       ${quote(isCard ? '0업 최저 매물가' : '최저 매물가', hasAsk ? item.min_ask : null, item.ask_observed_at, item.listings === 0 ? '매물 없음' : '매물 기록 없음')}
@@ -1151,7 +1152,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
         ${!isZeroCard && it.vwap1h == null ? `<div class="price-meta">최근 1시간 동안 확인한 거래 없음${latestTrade ? `<br>마지막 거래 ${priceTime(it.last_trade_at)} KST` : ''}</div>` : ''}
         ${!isZeroCard && it.vwap1h != null ? `<div class="price-meta">${priceTime(priceAsOf)} KST 기준 · ${fmt(it.trades1h)}건</div>` : ''}
         ${isZeroCard && askTime ? `<div class="price-meta">${askTime}</div>` : ''}
-        ${isZeroCard && it.chg != null ? `<div class="bigchg ${cls(it.chg)}">${pct(it.chg)} <span>24시간 평균 변동</span></div>` : ''}
+        ${it.chg != null ? `<div class="bigchg ${cls(it.chg)}">${pct(it.chg)} <span>24시간 평균 변동</span></div>` : ''}
       </div>
       ${isZeroCard ? '' : `<div class="detail-lowest-ask">
         <div class="price-meta">확인된 최저 매물가</div>
@@ -1160,10 +1161,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
         <div class="price-meta" id="min-ask-qty">${it.min_ask > 0 ? '' : it.listings === 0 ? '확인된 매물 없음' : '판매가 기록 없음'}</div>
       </div>`}
     </div>
-    ${hasDepth ? `<section class="quantity-quote" aria-labelledby="quantity-quote-title"${askTime ? ' aria-describedby="detail-ask-time"' : ''}>
-      <div class="quantity-quote-head"><h3 id="quantity-quote-title">수량별 구매가</h3><small>확인한 매물 기준</small></div>
-      <div id="quantity-quote"><p class="price-meta" role="status">매물별 수량을 불러오는 중…</p></div>
-    </section>` : ''}
+    ${hasDepth ? '<button class="quantity-jump" type="button" data-detail-jump="quantity-quote-panel">수량별 구매가 ↓</button>' : ''}
     </section>
     <div class="panel" id="price-panel">
       <div class="panel-head price-chart-head">
@@ -1184,6 +1182,10 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
         ${isZeroCard ? '' : '<button type="button" data-detail-jump="weekday-panel">요일별 흐름 ↓</button>'}
       </div>
     </div>
+    ${hasDepth ? `<section class="quantity-quote" id="quantity-quote-panel" aria-labelledby="quantity-quote-title"${askTime ? ' aria-describedby="detail-ask-time"' : ''}>
+      <div class="quantity-quote-head"><h3 id="quantity-quote-title">수량별 구매가</h3><small>확인한 매물 기준</small></div>
+      <div id="quantity-quote"><p class="price-meta" role="status">매물별 수량을 불러오는 중…</p></div>
+    </section>` : ''}
     <details class="panel detail-metrics">
       <summary>가격·거래 상세</summary>
       ${canCompare ? `<p class="quote-context">최저 매물가는 최근 24시간 평균 거래가 ${fmt(it.vwap24)}골드와${Math.abs(it.gap) < 0.05 ? ' 비슷해요.' : ` 비교해 <b>${fmt(Math.abs(it.gap), 1)}% ${it.gap < 0 ? '낮아요' : '높아요'}</b>.`}</p>` : ''}
@@ -1367,7 +1369,11 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
         ? `중 <b>${pos.above}일</b>의 하루 평균가보다 낮아요.`
         : `중 <b>${pos.below}일</b>의 하루 평균가보다 높아요.`);
     positionEl.innerHTML = pos.ready
-      ? `최근 24시간 평균 거래가 <b>${fmt(it.vwap24)}골드</b>는 최근 거래 기록 ${pos.days}일${pos.same === pos.days ? '의 ' : ' '}${comparison}`
+      ? `최근 24시간 평균 거래가 <b>${fmt(it.vwap24)}골드</b>는 최근 거래 기록 ${pos.days}일${pos.same === pos.days ? '의 ' : ' '}${comparison}
+        <span class="price-position-visual" role="img" aria-label="최근 거래일 가격 순서에서 현재 평균가의 위치">
+          <span class="price-position-track"><i style="left:${pos.percentile}%"></i></span>
+          <span class="price-position-labels"><span>낮은 날</span><span>높은 날</span></span>
+        </span><small class="price-position-dates">${pos.from.slice(5).replace('-', '/')}~${pos.to.slice(5).replace('-', '/')} 거래일 기준 · 낮은 쪽부터 정렬</small>`
       : it.vwap24 > 0 ? `과거 가격과 비교하려면 거래가 있었던 날이 최소 ${pos.min}일 필요해요. 지금은 ${pos.days}일이에요.`
         : '최근 24시간에 관측된 거래가 없어 과거 가격과 비교할 수 없어요.';
   }
