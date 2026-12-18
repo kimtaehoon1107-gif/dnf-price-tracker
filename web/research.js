@@ -88,7 +88,7 @@ async function groups(version) {
 
 
 function packageStudy() {
-  const forest = location.hash === '#package/forest';
+  const forest = location.hash !== '#package/bunny';
   const picker = `<nav class="research-tabs package-picker" aria-label="패키지 선택"><a href="#package/bunny"${forest ? '' : ' class="on" aria-current="page"'}>바니바니</a><a href="#package/forest"${forest ? ' class="on" aria-current="page"' : ''}>숲속의 유랑악단</a></nav>`;
   const p = data.package;
   if (!forest) {
@@ -175,8 +175,8 @@ function packageStudy() {
 
 // 탭 세 개가 같은 방식으로 동작한다: 종류별 지수·예측 / 품목별 예측 비교 / 패키지 이벤트.
 // 예측 비교는 research.json 없이 자기 자료만 쓰므로 그 탭에서는 기다리지 않는다.
-const TABS = { groups: '#groups', review: '#forecast-review', package: '#package' };
-const TITLES = { groups: '종류별 추세와 패키지 분석', review: '품목별 예측 비교', package: '패키지 이벤트' };
+const TABS = { groups: '#groups', review: '#forecast-review', package: '#package/bunny' };
+const TITLES = { groups: '종류별 추세와 패키지 분석', review: '품목별 예측 비교', package: '패키지 가격 분석' };
 const currentTab = () => location.hash.startsWith('#forecast-review') ? 'review' : location.hash === '#package' || location.hash.startsWith('#package/') ? 'package' : 'groups';
 // 첫 방문은 작은 목록 또는 패키지 자료부터 받으며 선택한 종류의 시계열을 이어서 요청한다.
 function requestData(path, fallback = false) {
