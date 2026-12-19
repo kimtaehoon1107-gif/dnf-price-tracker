@@ -35,6 +35,7 @@ import './test-daily-forecast-ledger.ts';
 import './test-daily-snapshot-wait.ts';
 import './test-package-expiry-export.ts';
 import './test-archive.ts';
+import './test-archive-scheduler.ts';
 
 import './test-chat.ts';
 import './test-forecast-review.ts';

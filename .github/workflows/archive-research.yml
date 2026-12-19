@@ -1,9 +1,7 @@
 name: R2 시세·연구 데이터 자동 보관
 
 on:
-  schedule:
-    # KST 11:37. 기존 13시대 로그 정리 전에 보관하며 지연 시 다음 실행이 다시 대조한다.
-    - cron: '37 2 * * *'
+  # B의 pg_cron이 KST 11:37에 호출한다(sql/archive-scheduler.sql).
   workflow_dispatch:
     inputs:
       verify_live:

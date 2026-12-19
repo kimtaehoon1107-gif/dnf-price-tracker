@@ -66,3 +66,11 @@ B의 레전더리 카드 수집에 `legendary_card_floor.cheapest10 jsonb`가 �
 현재 입력 및 전체 보관본의 실제 복원·연구 재현을 모두 통과한 뒤에만 latest를
 갱신한다. 매 실행의 합성 PostgreSQL 검사(`scripts/test-archive-card-schema.ts`)는
 정밀도, 과거 행 보존, 새 관측 반영, 재실행, 미지원 변경 거부를 확인한다.
+
+## 2026-12-19 정기 보관 호출 이전
+
+GitHub Actions의 `schedule` 호출이 KST 11:37 예정 시각 이후 여러 시간 지연됐다. 12월 18일·17일 실제 생성은 각각 17:41·17:46 KST였고, 12월 16일은 22:41 KST였다. 같은 기간 보관 실행에 들어간 뒤 양쪽 소스의 검증·정리는 성공했다. GitHub는 [예약 이벤트 지연 및 누락 가능성](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows#scheduled-workflows-running-at-unexpected-times)을 안내한다.
+
+기존 사이트 배포 호출이 정상인 B의 `pg_cron`·`pg_net`·Vault 연결을 그대로 사용한다. `sql/archive-scheduler.sql`을 B에서 실행해 `dnf-archive-dispatch`를 한 번 설치한다. B의 활성 사이트 예약과 Vault 항목을 검사하고 C에서는 실행을 중단한다. 이름이 같은 예약은 갱신한다. UTC 02:37(KST 11:37)에 `archive-research.yml`의 명시적 dispatch를 호출한다. GitHub의 `schedule` 트리거는 제거하고 수동 dispatch는 유지한다.
+
+수집 작업, 보관본 복원·연구 재현·원본 정리 검증, B/C 소스 매트릭스 및 기존 실행 잠금은 유지한다. 실행 전후 `cron.job`의 다른 예약이 동일한지 확인하고, `net._http_response`의 상태 코드와 실제 Actions 실행 결과를 확인한다. API 호출이 실패하면 기존 Vault 접근과 해당 실행 상태를 조사한다.
