@@ -7,6 +7,7 @@ import './test-intraday-joint-forecast.ts';
 import './test-full-day-forecast.ts';
 import './test-intraday-study.ts';
 import './test-forecast-comparison.ts';
+import './test-forecast-improvement.ts';
 import './test-market-logic.ts';
 import './test-analysis.ts';
 import './test-collector.ts';
