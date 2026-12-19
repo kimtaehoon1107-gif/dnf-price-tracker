@@ -1,0 +1,789 @@
+{
+  "archiveSha256": "b91c042d9586014523ffa573919e0741fde17fffc523dd5016358b44569cd3b4",
+  "evaluationSha256": "6d9db2b50287d542b375f4c43ecd27bc0d5e884dd8e827cfc4327e8469f6054e",
+  "version": "daily-vwap-20261006-v1",
+  "generatedAt": "2026-12-18T18:45:36.761Z",
+  "issuedDays": 75,
+  "pending": 578,
+  "excluded": 176,
+  "recentOriginFrom": "2026-11-21",
+  "horizons": [
+    {
+      "h": 1,
+      "full": {
+        "count": 2090,
+        "items": 37,
+        "dates": 72,
+        "originFrom": "2026-10-06",
+        "originThrough": "2026-12-16",
+        "targetFrom": "2026-10-07",
+        "targetThrough": "2026-12-17",
+        "scores": {
+          "last": {
+            "mape": 3.8372158534820833,
+            "itemMape": 4.384265988750215,
+            "itemWins": 0,
+            "dateWins": 0,
+            "rangeVsLast": {
+              "delta": 0.0,
+              "low": 0.0,
+              "high": 0.0,
+              "rounds": 2000,
+              "calendarDays": 72
+            }
+          },
+          "mean7": {
+            "mape": 4.411268833092582,
+            "itemMape": 4.761821729578813,
+            "itemWins": 8,
+            "dateWins": 15,
+            "rangeVsLast": {
+              "delta": 0.5740529796104988,
+              "low": 0.13180171993987436,
+              "high": 0.9752355426330186,
+              "rounds": 2000,
+              "calendarDays": 72
+            }
+          },
+          "same_weekday": {
+            "mape": 5.89893551845943,
+            "itemMape": 6.4500845968455085,
+            "itemWins": 3,
+            "dateWins": 8,
+            "rangeVsLast": {
+              "delta": 2.0617196649773466,
+              "low": 1.4385345255394657,
+              "high": 2.62116053582111,
+              "rounds": 2000,
+              "calendarDays": 72
+            }
+          },
+          "existing": {
+            "mape": 5.622332522895248,
+            "itemMape": 6.170541844844256,
+            "itemWins": 6,
+            "dateWins": 10,
+            "rangeVsLast": {
+              "delta": 1.7851166694131644,
+              "low": 1.0944103185055856,
+              "high": 2.480243194908851,
+              "rounds": 2000,
+              "calendarDays": 72
+            }
+          },
+          "ets_level": {
+            "mape": 3.6977635424185507,
+            "itemMape": 4.04508167650683,
+            "itemWins": 19,
+            "dateWins": 40,
+            "rangeVsLast": {
+              "delta": -0.13945231106353267,
+              "low": -0.2799965368845546,
+              "high": -0.020862615849572858,
+              "rounds": 2000,
+              "calendarDays": 72
+            }
+          },
+          "ets_damped": {
+            "mape": 3.7786973154960912,
+            "itemMape": 4.415360532242314,
+            "itemWins": 15,
+            "dateWins": 34,
+            "rangeVsLast": {
+              "delta": -0.05851853798599226,
+              "low": -0.2170826188068045,
+              "high": 0.07627742684967272,
+              "rounds": 2000,
+              "calendarDays": 72
+            }
+          },
+          "arima110": {
+            "mape": 3.769354895083551,
+            "itemMape": 4.331032331657779,
+            "itemWins": 19,
+            "dateWins": 45,
+            "rangeVsLast": {
+              "delta": -0.0678609583985321,
+              "low": -0.13451235763003486,
+              "high": -0.007817381591671205,
+              "rounds": 2000,
+              "calendarDays": 72
+            }
+          },
+          "arima011": {
+            "mape": 3.698647590371315,
+            "itemMape": 4.125718608825127,
+            "itemWins": 20,
+            "dateWins": 42,
+            "rangeVsLast": {
+              "delta": -0.13856826311076836,
+              "low": -0.28940754287118925,
+              "high": -0.012991480442553922,
+              "rounds": 2000,
+              "calendarDays": 72
+            }
+          },
+          "selected": {
+            "mape": 3.855143502347304,
+            "itemMape": 3.9930052735114456,
+            "itemWins": 11,
+            "dateWins": 29,
+            "rangeVsLast": {
+              "delta": 0.017927648865221052,
+              "low": -0.1949792809623903,
+              "high": 0.2332054016476852,
+              "rounds": 2000,
+              "calendarDays": 72
+            }
+          }
+        }
+      },
+      "recent": {
+        "count": 810,
+        "items": 35,
+        "dates": 26,
+        "originFrom": "2026-11-21",
+        "originThrough": "2026-12-16",
+        "targetFrom": "2026-11-22",
+        "targetThrough": "2026-12-17",
+        "scores": {
+          "last": {
+            "mape": 3.6907088298522894,
+            "itemMape": 4.200568961554462,
+            "itemWins": 0,
+            "dateWins": 0,
+            "rangeVsLast": {
+              "delta": 0.0,
+              "low": 0.0,
+              "high": 0.0,
+              "rounds": 2000,
+              "calendarDays": 26
+            }
+          },
+          "mean7": {
+            "mape": 4.703095311238605,
+            "itemMape": 5.004021891868935,
+            "itemWins": 7,
+            "dateWins": 3,
+            "rangeVsLast": {
+              "delta": 1.012386481386316,
+              "low": 0.546181337285067,
+              "high": 1.410141960916961,
+              "rounds": 2000,
+              "calendarDays": 26
+            }
+          },
+          "same_weekday": {
+            "mape": 6.223253709282868,
+            "itemMape": 6.477638689795414,
+            "itemWins": 3,
+            "dateWins": 3,
+            "rangeVsLast": {
+              "delta": 2.5325448794305783,
+              "low": 1.7343542894914366,
+              "high": 3.2486092055929605,
+              "rounds": 2000,
+              "calendarDays": 26
+            }
+          },
+          "existing": {
+            "mape": 5.973296048655243,
+            "itemMape": 6.4229849812315445,
+            "itemWins": 5,
+            "dateWins": 4,
+            "rangeVsLast": {
+              "delta": 2.282587218802953,
+              "low": 0.9529959837354118,
+              "high": 3.548623403215292,
+              "rounds": 2000,
+              "calendarDays": 26
+            }
+          },
+          "ets_level": {
+            "mape": 3.668658386615238,
+            "itemMape": 3.949616196790107,
+            "itemWins": 18,
+            "dateWins": 13,
+            "rangeVsLast": {
+              "delta": -0.02205044323705133,
+              "low": -0.15737535137694791,
+              "high": 0.09770459547408959,
+              "rounds": 2000,
+              "calendarDays": 26
+            }
+          },
+          "ets_damped": {
+            "mape": 3.7504515055178893,
+            "itemMape": 4.301604386638518,
+            "itemWins": 14,
+            "dateWins": 11,
+            "rangeVsLast": {
+              "delta": 0.059742675665600174,
+              "low": -0.08650627902081803,
+              "high": 0.18984896062229045,
+              "rounds": 2000,
+              "calendarDays": 26
+            }
+          },
+          "arima110": {
+            "mape": 3.665323336767848,
+            "itemMape": 4.1912751586425,
+            "itemWins": 18,
+            "dateWins": 15,
+            "rangeVsLast": {
+              "delta": -0.025385493084441303,
+              "low": -0.09178117164516347,
+              "high": 0.038345873547322155,
+              "rounds": 2000,
+              "calendarDays": 26
+            }
+          },
+          "arima011": {
+            "mape": 3.6559275777421383,
+            "itemMape": 4.0395885490292285,
+            "itemWins": 20,
+            "dateWins": 16,
+            "rangeVsLast": {
+              "delta": -0.034781252110150776,
+              "low": -0.17782999736937352,
+              "high": 0.07575306360426874,
+              "rounds": 2000,
+              "calendarDays": 26
+            }
+          },
+          "selected": {
+            "mape": 3.6749634192363643,
+            "itemMape": 3.8755013058635557,
+            "itemWins": 15,
+            "dateWins": 11,
+            "rangeVsLast": {
+              "delta": -0.01574541061592511,
+              "low": -0.3170659413015738,
+              "high": 0.2615779085634978,
+              "rounds": 2000,
+              "calendarDays": 26
+            }
+          }
+        }
+      }
+    },
+    {
+      "h": 3,
+      "full": {
+        "count": 2020,
+        "items": 36,
+        "dates": 70,
+        "originFrom": "2026-10-06",
+        "originThrough": "2026-12-14",
+        "targetFrom": "2026-10-09",
+        "targetThrough": "2026-12-17",
+        "scores": {
+          "last": {
+            "mape": 4.924339927226048,
+            "itemMape": 5.143279926001873,
+            "itemWins": 0,
+            "dateWins": 0,
+            "rangeVsLast": {
+              "delta": 0.0,
+              "low": 0.0,
+              "high": 0.0,
+              "rounds": 2000,
+              "calendarDays": 70
+            }
+          },
+          "mean7": {
+            "mape": 5.229867914261614,
+            "itemMape": 5.494037556147459,
+            "itemWins": 8,
+            "dateWins": 21,
+            "rangeVsLast": {
+              "delta": 0.30552798703556594,
+              "low": -0.0946375040814238,
+              "high": 0.7114111976149443,
+              "rounds": 2000,
+              "calendarDays": 70
+            }
+          },
+          "same_weekday": {
+            "mape": 5.86724749543052,
+            "itemMape": 6.0487161434018955,
+            "itemWins": 5,
+            "dateWins": 20,
+            "rangeVsLast": {
+              "delta": 0.942907568204472,
+              "low": 0.5328052509108261,
+              "high": 1.3669885042091972,
+              "rounds": 2000,
+              "calendarDays": 70
+            }
+          },
+          "existing": {
+            "mape": 6.255427314664173,
+            "itemMape": 6.604743943508262,
+            "itemWins": 7,
+            "dateWins": 15,
+            "rangeVsLast": {
+              "delta": 1.3310873874381257,
+              "low": 0.6745144407110829,
+              "high": 2.0123720711074666,
+              "rounds": 2000,
+              "calendarDays": 70
+            }
+          },
+          "ets_level": {
+            "mape": 4.8112347289147115,
+            "itemMape": 5.072212423277438,
+            "itemWins": 16,
+            "dateWins": 38,
+            "rangeVsLast": {
+              "delta": -0.11310519831133625,
+              "low": -0.2711104427690843,
+              "high": 0.0032471720476373376,
+              "rounds": 2000,
+              "calendarDays": 70
+            }
+          },
+          "ets_damped": {
+            "mape": 4.975769689909104,
+            "itemMape": 5.4009343971719135,
+            "itemWins": 9,
+            "dateWins": 30,
+            "rangeVsLast": {
+              "delta": 0.05142976268305592,
+              "low": -0.13398242242411942,
+              "high": 0.26105306893987296,
+              "rounds": 2000,
+              "calendarDays": 70
+            }
+          },
+          "arima110": {
+            "mape": 4.902670216334203,
+            "itemMape": 5.185608396546946,
+            "itemWins": 14,
+            "dateWins": 39,
+            "rangeVsLast": {
+              "delta": -0.021669710891845356,
+              "low": -0.1010384972939837,
+              "high": 0.041736133964902694,
+              "rounds": 2000,
+              "calendarDays": 70
+            }
+          },
+          "arima011": {
+            "mape": 4.826762119582421,
+            "itemMape": 5.10477446136255,
+            "itemWins": 15,
+            "dateWins": 35,
+            "rangeVsLast": {
+              "delta": -0.09757780764362724,
+              "low": -0.27471012378588877,
+              "high": 0.02193817302707083,
+              "rounds": 2000,
+              "calendarDays": 70
+            }
+          },
+          "selected": {
+            "mape": 5.117104559437436,
+            "itemMape": 5.322476926603389,
+            "itemWins": 8,
+            "dateWins": 23,
+            "rangeVsLast": {
+              "delta": 0.1927646322113885,
+              "low": -0.06753325597184126,
+              "high": 0.4528319668999772,
+              "rounds": 2000,
+              "calendarDays": 70
+            }
+          }
+        }
+      },
+      "recent": {
+        "count": 743,
+        "items": 34,
+        "dates": 24,
+        "originFrom": "2026-11-21",
+        "originThrough": "2026-12-14",
+        "targetFrom": "2026-11-24",
+        "targetThrough": "2026-12-17",
+        "scores": {
+          "last": {
+            "mape": 5.030181108788869,
+            "itemMape": 5.0845139574109925,
+            "itemWins": 0,
+            "dateWins": 0,
+            "rangeVsLast": {
+              "delta": 0.0,
+              "low": 0.0,
+              "high": 0.0,
+              "rounds": 2000,
+              "calendarDays": 24
+            }
+          },
+          "mean7": {
+            "mape": 5.555300376058442,
+            "itemMape": 5.573190341916659,
+            "itemWins": 7,
+            "dateWins": 7,
+            "rangeVsLast": {
+              "delta": 0.5251192672695729,
+              "low": -0.276242947096015,
+              "high": 1.1498161082580096,
+              "rounds": 2000,
+              "calendarDays": 24
+            }
+          },
+          "same_weekday": {
+            "mape": 6.240616788142655,
+            "itemMape": 6.238541385045789,
+            "itemWins": 4,
+            "dateWins": 8,
+            "rangeVsLast": {
+              "delta": 1.2104356793537865,
+              "low": 0.4141073569527783,
+              "high": 1.8921662335580967,
+              "rounds": 2000,
+              "calendarDays": 24
+            }
+          },
+          "existing": {
+            "mape": 6.355730861331519,
+            "itemMape": 6.6162546803952065,
+            "itemWins": 6,
+            "dateWins": 7,
+            "rangeVsLast": {
+              "delta": 1.3255497525426498,
+              "low": -0.2638659581774568,
+              "high": 2.8641223182355473,
+              "rounds": 2000,
+              "calendarDays": 24
+            }
+          },
+          "ets_level": {
+            "mape": 5.0043553718117515,
+            "itemMape": 5.06046202553608,
+            "itemWins": 15,
+            "dateWins": 10,
+            "rangeVsLast": {
+              "delta": -0.025825736977118072,
+              "low": -0.21871269614836172,
+              "high": 0.10812117392726793,
+              "rounds": 2000,
+              "calendarDays": 24
+            }
+          },
+          "ets_damped": {
+            "mape": 5.206636793845714,
+            "itemMape": 5.378214204489194,
+            "itemWins": 9,
+            "dateWins": 9,
+            "rangeVsLast": {
+              "delta": 0.17645568505684525,
+              "low": -0.20613223416604806,
+              "high": 0.56960346525775,
+              "rounds": 2000,
+              "calendarDays": 24
+            }
+          },
+          "arima110": {
+            "mape": 5.014008226722391,
+            "itemMape": 5.100884164407749,
+            "itemWins": 12,
+            "dateWins": 13,
+            "rangeVsLast": {
+              "delta": -0.016172882066478714,
+              "low": -0.10024350938554935,
+              "high": 0.07697867369961314,
+              "rounds": 2000,
+              "calendarDays": 24
+            }
+          },
+          "arima011": {
+            "mape": 5.004803103159408,
+            "itemMape": 5.071076941094312,
+            "itemWins": 14,
+            "dateWins": 10,
+            "rangeVsLast": {
+              "delta": -0.02537800562946134,
+              "low": -0.1875250843754922,
+              "high": 0.09701317192016586,
+              "rounds": 2000,
+              "calendarDays": 24
+            }
+          },
+          "selected": {
+            "mape": 5.149937964302305,
+            "itemMape": 5.2539721186754065,
+            "itemWins": 12,
+            "dateWins": 10,
+            "rangeVsLast": {
+              "delta": 0.11975685551343541,
+              "low": -0.4283357911152519,
+              "high": 0.7096843848981537,
+              "rounds": 2000,
+              "calendarDays": 24
+            }
+          }
+        }
+      }
+    },
+    {
+      "h": 7,
+      "full": {
+        "count": 1883,
+        "items": 36,
+        "dates": 66,
+        "originFrom": "2026-10-06",
+        "originThrough": "2026-12-10",
+        "targetFrom": "2026-10-13",
+        "targetThrough": "2026-12-17",
+        "scores": {
+          "last": {
+            "mape": 6.253354426210229,
+            "itemMape": 6.721293052707419,
+            "itemWins": 0,
+            "dateWins": 0,
+            "rangeVsLast": {
+              "delta": 0.0,
+              "low": 0.0,
+              "high": 0.0,
+              "rounds": 2000,
+              "calendarDays": 66
+            }
+          },
+          "mean7": {
+            "mape": 6.371196368153612,
+            "itemMape": 6.723892087413536,
+            "itemWins": 12,
+            "dateWins": 24,
+            "rangeVsLast": {
+              "delta": 0.11784194194338292,
+              "low": -0.3373435485700024,
+              "high": 0.5783871497006169,
+              "rounds": 2000,
+              "calendarDays": 66
+            }
+          },
+          "same_weekday": {
+            "mape": 7.691526332469618,
+            "itemMape": 7.853120744403913,
+            "itemWins": 7,
+            "dateWins": 19,
+            "rangeVsLast": {
+              "delta": 1.4381719062593883,
+              "low": 0.6905028661109348,
+              "high": 2.1848610241601736,
+              "rounds": 2000,
+              "calendarDays": 66
+            }
+          },
+          "existing": {
+            "mape": 7.228781600706813,
+            "itemMape": 7.934359960507055,
+            "itemWins": 11,
+            "dateWins": 17,
+            "rangeVsLast": {
+              "delta": 0.9754271744965842,
+              "low": 0.0385553798789299,
+              "high": 1.7109874088316186,
+              "rounds": 2000,
+              "calendarDays": 66
+            }
+          },
+          "ets_level": {
+            "mape": 6.074684974196073,
+            "itemMape": 6.5747782646183195,
+            "itemWins": 15,
+            "dateWins": 42,
+            "rangeVsLast": {
+              "delta": -0.1786694520141565,
+              "low": -0.3720115060501466,
+              "high": -0.022488053726189866,
+              "rounds": 2000,
+              "calendarDays": 66
+            }
+          },
+          "ets_damped": {
+            "mape": 6.5750777746888,
+            "itemMape": 7.2683174323063735,
+            "itemWins": 8,
+            "dateWins": 26,
+            "rangeVsLast": {
+              "delta": 0.3217233484785707,
+              "low": -0.09467693476934723,
+              "high": 0.7328961192812311,
+              "rounds": 2000,
+              "calendarDays": 66
+            }
+          },
+          "arima110": {
+            "mape": 6.236706451776658,
+            "itemMape": 6.691374593664139,
+            "itemWins": 20,
+            "dateWins": 36,
+            "rangeVsLast": {
+              "delta": -0.016647974433571425,
+              "low": -0.08388116146875714,
+              "high": 0.05222319235608607,
+              "rounds": 2000,
+              "calendarDays": 66
+            }
+          },
+          "arima011": {
+            "mape": 6.080357888255803,
+            "itemMape": 6.5698522722944634,
+            "itemWins": 20,
+            "dateWins": 39,
+            "rangeVsLast": {
+              "delta": -0.17299653795442582,
+              "low": -0.3578176452882109,
+              "high": -0.02250047726771784,
+              "rounds": 2000,
+              "calendarDays": 66
+            }
+          },
+          "selected": {
+            "mape": 6.825354066009184,
+            "itemMape": 7.339031196091788,
+            "itemWins": 9,
+            "dateWins": 21,
+            "rangeVsLast": {
+              "delta": 0.5719996397989546,
+              "low": 0.14436920659067312,
+              "high": 0.9158082831286105,
+              "rounds": 2000,
+              "calendarDays": 66
+            }
+          }
+        }
+      },
+      "recent": {
+        "count": 607,
+        "items": 34,
+        "dates": 20,
+        "originFrom": "2026-11-21",
+        "originThrough": "2026-12-10",
+        "targetFrom": "2026-11-28",
+        "targetThrough": "2026-12-17",
+        "scores": {
+          "last": {
+            "mape": 6.852259513644502,
+            "itemMape": 7.322839631873239,
+            "itemWins": 0,
+            "dateWins": 0,
+            "rangeVsLast": {
+              "delta": 0.0,
+              "low": 0.0,
+              "high": 0.0,
+              "rounds": 2000,
+              "calendarDays": 20
+            }
+          },
+          "mean7": {
+            "mape": 6.393072393643573,
+            "itemMape": 6.75921944153942,
+            "itemWins": 18,
+            "dateWins": 11,
+            "rangeVsLast": {
+              "delta": -0.4591871200009294,
+              "low": -1.145568105534726,
+              "high": 0.36592381312400724,
+              "rounds": 2000,
+              "calendarDays": 20
+            }
+          },
+          "same_weekday": {
+            "mape": 7.051642403187494,
+            "itemMape": 7.105081219532839,
+            "itemWins": 12,
+            "dateWins": 14,
+            "rangeVsLast": {
+              "delta": 0.19938288954299183,
+              "low": -0.7996452494977033,
+              "high": 1.3993097254199292,
+              "rounds": 2000,
+              "calendarDays": 20
+            }
+          },
+          "existing": {
+            "mape": 6.772580959960793,
+            "itemMape": 7.665526964112412,
+            "itemWins": 18,
+            "dateWins": 12,
+            "rangeVsLast": {
+              "delta": -0.07967855368370938,
+              "low": -2.343082082814931,
+              "high": 1.7377046390145883,
+              "rounds": 2000,
+              "calendarDays": 20
+            }
+          },
+          "ets_level": {
+            "mape": 6.699388877737885,
+            "itemMape": 7.188065218830382,
+            "itemWins": 19,
+            "dateWins": 12,
+            "rangeVsLast": {
+              "delta": -0.15287063590661737,
+              "low": -0.418584893938261,
+              "high": 0.055035923739664205,
+              "rounds": 2000,
+              "calendarDays": 20
+            }
+          },
+          "ets_damped": {
+            "mape": 7.386365546545127,
+            "itemMape": 8.223835483374476,
+            "itemWins": 14,
+            "dateWins": 7,
+            "rangeVsLast": {
+              "delta": 0.534106032900625,
+              "low": -0.408866060462482,
+              "high": 1.2802769820821427,
+              "rounds": 2000,
+              "calendarDays": 20
+            }
+          },
+          "arima110": {
+            "mape": 6.814875084232964,
+            "itemMape": 7.349044733990377,
+            "itemWins": 19,
+            "dateWins": 13,
+            "rangeVsLast": {
+              "delta": -0.03738442941153754,
+              "low": -0.09616974404508477,
+              "high": 0.028813431280142264,
+              "rounds": 2000,
+              "calendarDays": 20
+            }
+          },
+          "arima011": {
+            "mape": 6.7137196946471915,
+            "itemMape": 7.230729627366572,
+            "itemWins": 21,
+            "dateWins": 14,
+            "rangeVsLast": {
+              "delta": -0.13853981899731088,
+              "low": -0.35887601047927203,
+              "high": 0.03717185642685159,
+              "rounds": 2000,
+              "calendarDays": 20
+            }
+          },
+          "selected": {
+            "mape": 7.297106023285051,
+            "itemMape": 7.517109295970693,
+            "itemWins": 13,
+            "dateWins": 8,
+            "rangeVsLast": {
+              "delta": 0.4448465096405488,
+              "low": -0.7709106989337995,
+              "high": 1.4654607826959527,
+              "rounds": 2000,
+              "calendarDays": 20
+            }
+          }
+        }
+      }
+    }
+  ]
+}
