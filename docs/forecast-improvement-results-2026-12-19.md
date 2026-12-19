@@ -129,3 +129,11 @@
 - 이번에는 실험 후보의 코드와 12월 20일·26일 목표일의 사전 예측을 고정했다. 기존 v1 원장은 다음 발행부터 계속 실제 예측을 기록한다. 기존 운영 예측을 교체하려면 고정된 미래 평가에서 최근가 유지보다 충분히 작고 여러 품목·기간에서 일관된 오차가 확인되어야 한다.
 
 실제 발행 평가 재현: `python scripts/audit-forward-forecast-artifact.py <daily-vwap-evaluation.zip> docs/evidence/forecast-improvement-20261219/forward-summary.json` (원본 artifact는 작업 폴더 `data/experiments/forecast-improvement/forward-artifact.zip`에 보관했다).
+
+## 실제값 확정 후 자동 비교 (2026-12-19 추가 고정)
+
+- 12월 19일 14:23 KST에 기존 입력과 고정된 Ridge 학습 규칙으로 1·7일 Ridge의 72개 예측을 `future-ridge.json`에 추가 보존했다. 1일 Ridge는 원래 미래 기록과 정확히 일치한다. 원래 7일 선택은 최근가 유지이며 새로 저장한 7일 Ridge는 별도 탐색 비교를 위한 예측이다.
+- v1 12월 19일 발행은 같은 날 03:45 KST artifact의 대기 목록에서 확인했다. 각 목표일마다 34개 원장 발행 중 실험의 36개 발행과 교집합 33개가 확정돼 있다. `future-ridge.json`에 원래 파일 해시, 입력 해시, 원장의 당시 대상 식별자를 기록했다.
+- 목표일이 끝난 뒤 하루가 더 지나면 v1이 원래 규칙에 따라 각 품목의 실제 VWAP을 최초 확정한다. 12월 20일 대상은 12월 22일부터, 26일 대상은 28일부터 평가 가능하다. 최신 v1 `daily-vwap-evaluation` artifact의 같은 발행일·목표일·품목·거리에서 `rows`와 `excluded`가 최초 발행 목록과 모두 일치하고 `pending`이 없을 때만 결과를 기록한다.
+- 원장에 먼저 발행된 `ets_level`과 기존 v1 추세·최근가 유지, 같은 완료일의 별도 공개 스냅샷으로 뒤에 고정한 기존 사이트 모형·최근가 유지·선택 모형·Ridge의 오차를 공통 실측 사례에서 비교한다. 두 입력 기준 시각이 다르므로 모형 차이만 통제한 실험으로 해석하지 않는다. 단일 목표일의 품목별 비교는 미래 성능을 확정하는 장기 검증이 아니다.
+- 사용 명령 `node --no-warnings scripts/settle-forecast-improvement.ts <목표일> <evaluation.json> <결과.json> <runId> <artifactId> <zipSha256>`. 기존 결과 파일을 덮어쓰지 않으며, 목표일 확정 전에는 결과 파일을 생성하지 않는다. 원본 예측·실측·운영 DB/R2는 그대로 읽기 전용으로 사용한다.
