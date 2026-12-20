@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import pg from 'pg';
 import { r2Store, readManifest, restore, projectArchiveStore, quote, TABLES } from '../src/archive.ts';
-import { captureReplica, restoreReplica, publishReplica, readReplica } from '../src/build-replica.ts';
+import { captureReplica, restoreReplica, publishReplica, readReplica, replicaByteBudget } from '../src/build-replica.ts';
 import { unifyMarket } from '../src/build-unified.ts';
 import { checkCandles } from '../src/candle-check.ts';
 import type { HistoryOwner } from '../src/history-merge.ts';
@@ -54,10 +54,9 @@ try {
     const items=(await source.query('SELECT item_id FROM items WHERE tracked ORDER BY item_id')).rows.map(r=>r.item_id);
     assert.deepEqual(items,config.owners.filter(o=>o.source===live.schema && o.to===null).map(o=>o.itemId).sort(),'수집 담당 종목 불일치');
     const previous=await readReplica(store,live.project);
-    // 최초 시간별 전환 때만 배포 중단 동안 누적된 변경분을 따라잡는다.
-    const migrating=previous?.chunks.some(c=>c.table==='trades' && /^\d{4}-\d{2}-\d{2}$/.test(c.bucket));
-    const captured=await captureReplica(source,store,live.project,
-      !previous || migrating ? 20_000_000 : 6_000_000);
+    const budget=replicaByteBudget(previous,quality.checkedAt);
+    console.log(`[build-replica-budget] ${live.schema} limit=${budget} previousAsOf=${previous?.asOf??'none'}`);
+    const captured=await captureReplica(source,store,live.project,budget);
     await source.query('ROLLBACK');
     pending.push(captured);
     console.log(`[build-replica] ${live.schema}`,JSON.stringify(captured.stats),'결과 본문/해시 목록 기준, 청구량 아님');

@@ -15,6 +15,10 @@ const DEFINITIONS: Record<string, Definition> = Object.fromEntries(Object.entrie
 const hourlyTimes:Record<string,string>={trades:'sold_date',legendary_card_scans:'started_at'};
 for(const [table,time] of Object.entries(hourlyTimes))
   DEFINITIONS[table].bucket = `to_char(${time} AT TIME ZONE 'UTC','YYYY-MM-DD/HH24')`;
+// 발행·확정일별 불변 행은 새 날짜만 다시 읽는다.
+const researchDays:Record<string,string>={research_forecast_batches:'origin',research_actuals:'target'};
+for(const [table,day] of Object.entries(researchDays))
+  DEFINITIONS[table].bucket = quote(day);
 // 호가 사다리는 현재 매물만 사용한다. 닫힌 매물 전체를 매시간 가져오지 않는다.
 DEFINITIONS.listings = { key: ['auction_no'], bucket: "'all'::text",
   select: '*', source: 'listings WHERE closed_at IS NULL' };
@@ -27,6 +31,15 @@ export type Replica = { format: 1; project: string; asOf: string; columns: Recor
 const objectKey = (c: Chunk) => `build-replica/objects/${c.hash}.jsonl.gz`;
 const rootKey = (project: string) => { assert(/^[a-z]{20}$/.test(project)); return `build-replica/${project}/latest.json`; };
 const digest = (rows: Row[]) => hash([...rows].sort((a,b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0).map(r => r.row+'\n').join(''));
+
+// 일반 배포는 기존 6MB, 최초 구축/구형 체결 전환/3시간 이상 공백의 복구는 기존 최초 구축 상한 20MB.
+export function replicaByteBudget(previous: Replica | null, asOf: string) {
+  if (!previous || previous.chunks.some(c=>c.table==='trades' && /^\d{4}-\d{2}-\d{2}$/.test(c.bucket)))
+    return 20_000_000;
+  const gap = Date.parse(asOf)-Date.parse(previous.asOf);
+  assert(Number.isFinite(gap) && gap>=0, '빌드 복제본 기준 시각 불일치');
+  return gap>=3*3600000 ? 20_000_000 : 6_000_000;
+}
 
 export async function readReplica(store: Store, project: string): Promise<Replica | null> {
   const bytes = await store.get(rootKey(project));
@@ -57,17 +70,21 @@ export async function captureReplica(client: DB, store: Store, project: string, 
   await client.query("SET LOCAL TIME ZONE 'UTC'; SET LOCAL DateStyle='ISO,YMD'; SET LOCAL extra_float_digits=3");
   const previous = await readReplica(store, project);
   const reusable = [...previous?.chunks ?? []];
-  // 구형 날짜/ID 묶음은 R2 안에서 시간별로 나눈다. 운영 DB 전체를 다시 받지 않는다.
-  for (const chunk of reusable.filter(c=>hourlyTimes[c.table] && !c.bucket.includes('/'))) {
+  // 구형 시간봉/연구 묶음은 기존 R2 원문을 검증한 뒤 새 단위로 나눈다.
+  for (const chunk of reusable.filter(c=>(hourlyTimes[c.table] && !c.bucket.includes('/')) ||
+    (researchDays[c.table] && c.bucket==='all'))) {
     const raw=await store.get(objectKey(chunk)); assert(raw,'재사용할 빌드 복제본 객체가 없습니다');
     const rows=decode(raw,{...chunk,day:chunk.bucket});
     assert.equal(digest(rows),chunk.sourceHash);
-    const hours=new Map<string,Row[]>();
+    const groups=new Map<string,Row[]>();
     for(const row of rows) {
-      const bucket=new Date(JSON.parse(row.row)[hourlyTimes[chunk.table]]).toISOString().slice(0,13).replace('T','/');
-      const group=hours.get(bucket)??[];group.push(row);hours.set(bucket,group);
+      const value=JSON.parse(row.row);
+      const bucket=hourlyTimes[chunk.table]
+        ? new Date(value[hourlyTimes[chunk.table]]).toISOString().slice(0,13).replace('T','/')
+        : value[researchDays[chunk.table]];
+      const group=groups.get(bucket)??[];group.push(row);groups.set(bucket,group);
     }
-    for(const [bucket,group] of hours) {
+    for(const [bucket,group] of groups) {
       const bytes=encode(group),part={...chunk,bucket,hash:hash(bytes),sourceHash:digest(group),rows:group.length,bytes:bytes.length};
       await store.put(objectKey(part),bytes);reusable.push(part);
     }
