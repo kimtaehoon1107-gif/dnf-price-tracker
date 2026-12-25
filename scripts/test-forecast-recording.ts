@@ -48,7 +48,7 @@ for (let attempt = 0; attempt < 2; attempt++) {
       loads.push(version);
       return { before: '2026-09-20', series: [{ id: 'card', daily: [
         { d: '2026-09-18', value: version === legacy ? 100 : null }, { d: '2026-09-19', value: 110 },
-      ] }] };
+      ] }, { id: 'ended', seasonEnded: true, daily: [{ d: '2026-09-18', value: 200 }] }] };
     } }),
   };
   const module = new vm.SourceTextModule(stripTypeScriptTypes(readFileSync('scripts/record-forecasts.ts', 'utf8')),
@@ -61,6 +61,8 @@ for (let attempt = 0; attempt < 2; attempt++) {
 assert.equal(JSON.stringify(batches[0]), original, 'v1 입력·예측은 불변');
 assert.equal(batches.length, 3, '중복 실행에서도 현재 발행은 한 번');
 assert.equal(actuals.length, 3);
+assert.deepEqual(batches.at(-1)!.issues.map(i => i.series), ['card'], '종료 지수 신규 발행 제외');
+assert.equal(actuals.find(a => a.version === current && a.target === '2026-09-18')!.values.ended, 200, '이미 발행한 종료 지수의 실측은 유지');
 assert.equal(actuals[0].values.card, 777, '기존 확정값 보존');
 assert.equal(actuals.find((a) => a.version === legacy && a.target === '2026-09-18')!.values.card, 100);
 assert.equal(actuals.find((a) => a.version === current && a.target === '2026-09-18')!.values.card, null);

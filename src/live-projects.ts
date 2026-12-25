@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import pg from 'pg';
+import { endedSeasons } from './item-seasons.ts';
 
 export function liveProjects() {
   const path='config/history-sources.json';
@@ -22,16 +23,25 @@ export function liveClient(connectionString:string) {
     ssl:{ca:readFileSync(new URL('../certs/supabase-prod-ca-2021.crt',import.meta.url),'utf8'),rejectUnauthorized:true}});
 }
 
+// 담당 이력은 유지한다. 종료된 담당 품목만 tracked 해제를 허용하며,
+// 다른 DB의 중복 추적이나 담당 행 자체의 누락은 계속 차단한다.
+export async function ownedItems(client: pg.Client, ids: string[] | null, asOf: number | string = Date.now()) {
+  const ended = endedSeasons(asOf);
+  const paused = (ids ?? []).filter(id => ended.has(id));
+  const { rows } = await client.query<{item_id:string;item_name:string;tracked:boolean}>(
+    'SELECT item_id,item_name,tracked FROM items WHERE tracked OR item_id=ANY($1) ORDER BY item_id', [paused]);
+  if (ids) assert.deepEqual(rows.map(r => r.item_id), [...ids].sort(), '수집 담당 종목 불일치');
+  return rows;
+}
+
 export async function trackedItems() {
   const result: {item_id:string;item_name:string}[]=[];
   for(const source of liveProjects()) {
     const client=liveClient(source.connectionString);
     try {
       await client.connect();
-      const rows=(await client.query<{item_id:string;item_name:string}>(
-        'SELECT item_id,item_name FROM items WHERE tracked ORDER BY item_id')).rows;
-      if(source.ids) assert.deepEqual(rows.map(r=>r.item_id),[...source.ids].sort(),`${source.name} 종목 담당 불일치`);
-      result.push(...rows);
+      const rows = await ownedItems(client, source.ids);
+      for (const {item_id, item_name, tracked} of rows) if (tracked) result.push({item_id, item_name});
     } finally {await client.end();}
   }
   assert.equal(new Set(result.map(r=>r.item_id)).size,result.length,'종목 담당 중복');

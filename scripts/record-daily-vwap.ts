@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { S3Client,GetObjectCommand,PutObjectCommand,ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { VERSION,day,shift,checkSnapshot,makeInput,validateIssue,settle,evaluate,type Series } from '../src/daily-forecast-ledger.ts';
-import { FORECAST_PREPROCESSING, checkForecastPreprocessing, dailyWorkComplete, dailySnapshotPending } from '../src/daily-forecast-input.ts';
+import { activeForecastItems, FORECAST_PREPROCESSING, checkForecastPreprocessing, dailyWorkComplete, dailySnapshotPending } from '../src/daily-forecast-input.ts';
 import { fetchPublic } from '../src/public-fetch.ts';
 
 const PREFIX=`research-v1/daily-vwap/${VERSION}/`;
@@ -65,7 +65,7 @@ async function main() {
   const needsIssue=hour>=2 && !issues.some(i=>i.origin===origin);
   const targets=[...new Set<string>(issues.flatMap(i=>i.items.flatMap((it:any)=>it.predictions.map((p:any)=>p.d))))]
     .filter(d=>d<=shift(origin,-2) && !actuals.some(a=>a.target===d));
-  const current=summary.items.filter((i:any)=>i.price_basis==='trade' && i.category!=='카드');
+  const current=activeForecastItems(summary.items,now);
   const ids=new Set<string>(needsIssue?current.map((i:any)=>i.item_id):[]);
   for(const target of targets) for(const issue of issues) for(const item of issue.items)
     if(item.predictions.some((p:any)=>p.d===target))ids.add(item.id);
