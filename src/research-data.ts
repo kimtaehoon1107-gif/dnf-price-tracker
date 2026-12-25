@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { PoolClient } from 'pg';
+import { endedSeasons } from './item-seasons.ts';
 import { HistoryCache } from './history-cache.ts';
 import { legendarySeries, type LegendarySnapshot } from './legendary.ts';
 import { basketSeries, kstDay, LEGACY_RESEARCH_VERSION, RESEARCH_VERSION, type Basket, type Observation } from './research.ts';
@@ -7,7 +8,7 @@ import { basketSeries, kstDay, LEGACY_RESEARCH_VERSION, RESEARCH_VERSION, type B
 export const PACKAGE_ID = 'e974d2eac46f0c8b23b83d4da389fa57';
 export const PART_IDS = ['702d33e99edb55d23cac4c9970ef44ee', 'a295bdbb26984dcb946eb3a3044dcfe5',
   '33776306aa3fa6fead55ced8656be444', '329338e9ac307d34de71a48b314b19a0', 'b971992f2529a494215fdf9368cfa0dd'];
-export type ResearchSeries = { id: string; label: string; unit: string; daily: Observation[]; basket?: Basket };
+export type ResearchSeries = { id: string; label: string; unit: string; daily: Observation[]; basket?: Basket; seasonEnded?: boolean };
 
 export async function loadResearch(client: PoolClient, asOf: string, through: string, version = RESEARCH_VERSION, cache = new HistoryCache(client), cleaned = false) {
   // 이미 발행한 v1의 미확정 실측만 원래 정의로 마감한다. 새 발행에는 사용하지 않는다.
@@ -49,10 +50,12 @@ export async function loadResearch(client: PoolClient, asOf: string, through: st
     FROM legendary_card_floor WHERE upgrade=0 AND captured_at <= $1::timestamptz ORDER BY captured_at,id`, [asOf])).rows;
   const legendary = legendarySeries(snapshots, asOf);
   const baskets: Basket[] = JSON.parse(readFileSync(new URL('../data/research-baskets.json', import.meta.url), 'utf8'));
+  const ended = endedSeasons(asOf);
   const series: ResearchSeries[] = [
     ...(['min', 'p10'] as const).map((key) => ({ id: `legendary-${key}`, label: key === 'min' ? '레전더리 전체 최저호가' : '레전더리 P10', unit: '골드',
       daily: legendary.daily.filter((p) => p.d < before).map((p) => ({ d: p.d, value: p.hours >= 18 ? p[key] : null, coverage: p.hours })) })),
     ...baskets.map((basket) => ({ id: basket.id, label: basket.label, unit: '지수', basket,
+      seasonEnded: basket.members.some(m => ended.has(m.id)) || undefined,
       daily: basketSeries(basket, byBasis.get(basket.basis)!) })),
   ];
   return { before, series, trade, byBasis, legendary };

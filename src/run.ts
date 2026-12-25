@@ -11,6 +11,7 @@
 
 import { collectItem, type CollectionSource } from './collect.ts';
 import { query, pool } from './db.ts';
+import { endedSeasons } from './item-seasons.ts';
 import { isTooFast } from './market-logic.ts';
 
 interface Item {
@@ -36,7 +37,7 @@ if (configuredSource && !['local', 'manual', 'actions'].includes(configuredSourc
 }
 const source = (configuredSource ?? (once ? 'manual' : 'local')) as CollectionSource;
 
-const { rows: items } = await query<Item>(`
+let { rows: items } = await query<Item>(`
   SELECT
     i.item_id,
     i.item_name,
@@ -67,6 +68,20 @@ const pad = (s: string, n: number) => s.length > n ? s.slice(0, n) : s.padEnd(n)
 const pollSteps = [60, 120, 300, 900, 1800, 3600];
 const shorterPoll = (current: number) => pollSteps.filter((seconds) => seconds < current).at(-1) ?? current;
 const unresolvedFailures = new Set<string>();
+
+// 운영 main의 정기 수집기에서만 해당 품목의 감시·수집 스위치를 내린다.
+async function pauseEnded() {
+  const ended = endedSeasons(Date.now());
+  const ids = items.filter(it => ended.has(it.item_id)).map(it => it.item_id);
+  if (!ids.length) return;
+  if (source === 'actions' && process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REF === 'refs/heads/main') {
+    await query('UPDATE items SET tracked=false WHERE tracked AND item_id=ANY($1)', [ids]);
+  }
+  items = items.filter(it => !ended.has(it.item_id));
+  for (const id of ids) unresolvedFailures.delete(id);
+  console.log(`사용 기한 종료 · 수집 제외 ${ids.length}종`);
+}
+await pauseEnded();
 
 async function tick(item: Item, verbose = false): Promise<boolean> {
   try {
@@ -111,7 +126,7 @@ async function tick(item: Item, verbose = false): Promise<boolean> {
 
 // ── 1회 모드 ──────────────────────────────────────────────────
 if (once) {
-  for (const it of items) await tick(it, true);
+  for (const it of items) if (!endedSeasons(Date.now()).has(it.item_id)) await tick(it, true);
   await pool.end();
   process.exit(unresolvedFailures.size ? 1 : 0);
 }
@@ -143,7 +158,7 @@ const shutdown = async () => {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-while (Date.now() < deadline && !stopping) {
+while (Date.now() < deadline && !stopping && items.length) {
   // 한 번에 하나씩 처리하고 매번 "지금 가장 급한 게 뭔지"를 다시 판단한다.
   // due를 통째로 훑으면 68종을 도는 2~3분 동안 2분 주기 아이템이 계속 밀린다.
   const item = items.reduce((earliest, candidate) => {
@@ -157,6 +172,10 @@ while (Date.now() < deadline && !stopping) {
   // 만료 임박 시에는 새 폴링을 시작하지 않는다. 중간에 잘리면 그 실행은
   // collection_runs에 finished_at 없이 남아 갭 분석을 흐린다.
   if (scheduledAt <= Date.now() && Date.now() + 15_000 < deadline) {
+    if (endedSeasons(Date.now()).has(item.item_id)) {
+      await pauseEnded();
+      continue;
+    }
     const succeeded = await tick(item);
     nextAt.set(
       item.item_id,

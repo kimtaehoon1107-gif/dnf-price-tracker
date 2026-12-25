@@ -416,7 +416,7 @@ function renderDataStatus(now = Date.now()) {
 
 let distributionModule, distributionPromise;
 function loadDistribution() {
-  return distributionPromise ??= import('./price-distribution.js?v=20261128-event-choice')
+  return distributionPromise ??= import('./price-distribution.js?v=20261226-season')
     .then((module) => (distributionModule = module))
     .catch((error) => {
       distributionPromise = undefined;
@@ -584,7 +584,7 @@ const weekdayReady = () => weekdayGroups().some((g) => g.eligibleItems > 0);
 const WEEKDAY_BASES = { trade: '일반 아이템 거래가', ask0: '카드 0업 판매가', askMax: '카드 풀업 판매가' };
 
 function weekdayGroups() {
-  const ids = (DATA.items ?? []).filter((it) => matchesCategory(it, tab)
+  const ids = (DATA.items ?? []).filter((it) => !it.endedSeason && matchesCategory(it, tab)
     && (tab !== '카드' || job === '전체' || it.job_role === job)).map((it) => it.item_id);
   const bases = tab === '카드' ? ['ask0', 'askMax'] : ['trade'];
   return bases.map((basis) => summarizeWeekdays(DATA.weekdayTrends?.items ?? [], ids, basis))
@@ -658,6 +658,10 @@ function cardJobTabs() {
   </div>`;
 }
 
+function seasonBadge(item) {
+  return item.endedSeason ? `<span class="season-badge">${esc(item.endedSeason.label)} 종료</span>` : '';
+}
+
 function marketQuickCardHTML(item) {
   const isCard = item.price_basis === 'ask0';
   const hasTrade = !isCard && item.last_price > 0 && Number.isFinite(Date.parse(item.last_trade_at));
@@ -672,10 +676,11 @@ function marketQuickCardHTML(item) {
     <span class="market-quick-heading"><span class="nm">
       ${item.img ? `<img src="${esc(item.img)}" alt="" loading="lazy" width="32" height="32">` : ''}
       <strong>${esc(item.item_name)}</strong>
-    </span>${Number.isFinite(change) ? `<span class="market-quick-change"><b class="${cls(change)}">${pct(change)}</b><small>24시간 평균</small></span>` : ''}</span>
+    </span>${item.endedSeason ? seasonBadge(item) : Number.isFinite(change) ? `<span class="market-quick-change"><b class="${cls(change)}">${pct(change)}</b><small>24시간 평균</small></span>` : ''}</span>
     <div class="market-quick-prices">
-      ${quote('최근 거래가', hasTrade ? item.last_price : null, hasTrade ? item.last_trade_at : null, isCard ? '매물가만 확인' : '거래 기록 없음')}
-      ${quote(isCard ? '0업 최저 매물가' : '최저 매물가', hasAsk ? item.min_ask : null, item.ask_observed_at, item.listings === 0 ? '매물 없음' : '매물 기록 없음')}
+      ${quote(item.endedSeason ? '마지막 체결가' : '최근 거래가', hasTrade ? item.last_price : null, hasTrade ? item.last_trade_at : null, isCard ? '매물가만 확인' : '거래 기록 없음')}
+      ${item.endedSeason ? '<span class="season-history">지난 차트 보기 →</span>'
+        : quote(isCard ? '0업 최저 매물가' : '최저 매물가', hasAsk ? item.min_ask : null, item.ask_observed_at, item.listings === 0 ? '매물 없음' : '매물 기록 없음')}
     </div>
   </a>`;
 }
@@ -683,7 +688,7 @@ function marketQuickCardHTML(item) {
 function marketSearchHTML() {
   const saved = DATA.items.filter((item) => watchedItems.has(item.item_id));
   const quickItems = saved.length || tab !== '전체' ? saved : DATA.items
-    .filter(item => marketTurnover(item) > 0)
+    .filter(item => !item.endedSeason && marketTurnover(item) > 0)
     .sort((a, b) => marketTurnover(b) - marketTurnover(a))
     .slice(0, 3);
   return `<section class="market-start" aria-labelledby="market-list-title">
@@ -731,18 +736,18 @@ function bindMarketSearch() {
     status.textContent = count ? `검색 결과 ${count}개` : '검색 결과가 없어요. 아이템 이름의 일부만 입력해 보세요.';
     const result = ({ item, tracked }) => {
       const isCard = item.price_basis === 'ask0';
-      const price = tracked ? representativePrice(item) ?? item.last_price : item.last_price;
-      const basis = tracked ? (isCard ? '0업 최저 매물가' : item.vwap1h == null ? '마지막 거래가' : '최근 1시간 평균 거래가')
+      const price = item.endedSeason ? item.last_price : tracked ? representativePrice(item) ?? item.last_price : item.last_price;
+      const basis = item.endedSeason ? '마지막 체결가' : tracked ? (isCard ? '0업 최저 매물가' : item.vwap1h == null ? '마지막 거래가' : '최근 1시간 평균 거래가')
         : '개당 최근 체결가';
-      const observedAt = tracked && (isCard ? item.ask_observed_at : item.vwap1h == null ? item.last_trade_at : null);
+      const observedAt = item.endedSeason ? item.last_trade_at : tracked && (isCard ? item.ask_observed_at : item.vwap1h == null ? item.last_trade_at : null);
       const observed = observedAt ? `<small>${priceTime(observedAt)} KST</small>` : '';
       const href = tracked ? `#${item.item_id}` : `ranking.html#${item.item_id}`;
       return `<a class="market-result" href="${href}">
         <span class="nm">
           ${item.img ? `<img src="${esc(item.img)}" alt="" loading="lazy" width="32" height="32">` : ''}
-          <span class="t"><b>${esc(item.item_name)}</b><small>${esc(tracked ? item.category : item.item_type_detail)}</small></span>
+          <span class="t"><b>${esc(item.item_name)}</b>${seasonBadge(item) || `<small>${esc(tracked ? item.category : item.item_type_detail)}</small>`}</span>
         </span>
-        <span class="market-result-price"><b>${price > 0 ? fmt(price) + '골드' : '가격 자료 없음'}</b><small>${basis}</small>${observed}<span class="market-result-action">${tracked ? '시세·차트 보기' : '순위 보기'} →</span></span>
+        <span class="market-result-price"><b>${price > 0 ? fmt(price) + '골드' : '가격 자료 없음'}</b><small>${basis}</small>${observed}<span class="market-result-action">${item.endedSeason ? '지난 차트 보기' : tracked ? '시세·차트 보기' : '순위 보기'} →</span></span>
       </a>`;
     };
     const legendaryResult = legendary ? '<a class="market-result" href="#legendary-card"><b>레전더리 카드 재료 시세</b><span class="market-result-action">시세·차트 보기 →</span></a>' : '';
@@ -764,7 +769,7 @@ function bindMarketSearch() {
 
 // ── 목록 ───────────────────────────────────────────────────────
 function renderList() {
-  const all = DATA.items.map(enrich);
+  const all = DATA.items.filter(item => !item.endedSeason).map(enrich);
   const lg = DATA.legendary?.[0];
   const cats = [...new Set(all.map((x) => x.category))]
     .map((c) => ({ c, sum: all.filter((x) => matchesCategory(x, c)).reduce((a, x) => a + x.turnover, 0) }))
@@ -1110,9 +1115,10 @@ async function fetchSeries(itemId) {
 async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.item_id) {
   // Start chart requests alongside the series request.
   const distributionReady = loadDistribution();
-  const chartReady = Promise.resolve().then(loadChartLibrary).then(() => true, () => false);
+  const season = it.endedSeason;
+  const chartReady = !season && Promise.resolve().then(loadChartLibrary).then(() => true, () => false);
   const baseItem = it;
-  const hasDepth = ['재료·소모품', '소울 결정'].includes(it.category);
+  const hasDepth = !season && ['재료·소모품', '소울 결정'].includes(it.category);
   const isZeroCard = it.price_basis === 'ask0';
   const showingMax = isZeroCard && cardMode === 'max';
   const cardTier = showingMax ? `${it.max_upgrade ?? '맥스'}업` : '0업';
@@ -1142,11 +1148,11 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
   const askTime = it.ask_observed_at ? `매물 관측 ${priceTime(it.ask_observed_at)} KST` : '';
   document.getElementById('view').innerHTML = `
     <a class="back" href="#">← 시세 목록</a>
-    <section class="detail-overview" aria-label="현재 시세 요약">
+    <section class="detail-overview" aria-label="${season ? '시즌 종료 기록' : '현재 시세 요약'}">
     <div class="dh">
       <img src="${it.img}" alt="" width="48" height="48">
       <div>
-        <h2>${esc(it.item_name)}${it.is_final ? '<span class="tag fin">종결</span>' : ''}${isZeroCard ? `<span class="tag">${cardTier}</span>` : ''}</h2>
+        <h2>${esc(it.item_name)}${seasonBadge(it)}${it.is_final ? '<span class="tag fin">종결</span>' : ''}${isZeroCard ? `<span class="tag">${cardTier}</span>` : ''}</h2>
         <div class="meta">${esc(it.item_rarity)} · ${esc(it.item_type_detail)}${it.slot ? ' · ' + esc(it.slot) : ''}${it.job_role ? ' · ' + esc(it.job_role) : ''}${selectedKeyStat ? ' · 부여 능력치 ' + esc(selectedKeyStat) : ''}</div>
         ${it.is_final && it.final_since ? `<div class="meta">${it.category === '칭호' ? '종결 성능 최초 등장' : '종결 지정'} ${it.final_since} · <b style="color:var(--ink-2)">D+${sinceDays(it.final_since)}</b></div>` : ''}
       </div>
@@ -1159,7 +1165,18 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
       <button class="${showingMax ? '' : 'on'}" aria-pressed="${!showingMax}" data-card-mode="zero" type="button">0업</button>
       <button class="${showingMax ? 'on' : ''}" aria-pressed="${showingMax}" data-card-mode="max" type="button">풀업${baseItem.max_upgrade ? ` (${baseItem.max_upgrade}업)` : ''}</button>
     </div>` : ''}
-    <div class="detail-price-quotes${isZeroCard ? ' single' : ''}">
+    ${season ? `<div class="detail-price-quotes season-quotes">
+      <div>
+        <div class="price-meta">마지막 체결가</div>
+        <div class="bigpx">${it.last_price > 0 ? fmt(it.last_price) + '<small>골드</small>' : '기록 없음'}</div>
+        ${it.last_trade_at ? `<div class="price-meta">${priceTime(it.last_trade_at)} KST</div>` : ''}
+      </div>
+      <div class="season-notice">
+        <b>${esc(season.endsAt.slice(0, 10).replaceAll('-', '.'))} ${esc(season.endsAt.slice(11, 16))} KST 사용 기한 종료</b>
+        <span>지금은 거래할 수 없어요. 아래에서 종료 전 가격을 확인하세요.</span>
+        <a href="${esc(season.notice)}" target="_blank" rel="noopener noreferrer">공식 안내 ↗</a>
+      </div>
+    </div>` : `<div class="detail-price-quotes${isZeroCard ? ' single' : ''}">
       <div>
         <div class="price-meta">${isZeroCard ? `${cardTier} 최저 매물가` : latestTrade ? '마지막 거래가' : '최근 1시간 평균 거래가'}</div>
         <div class="bigpx">${fmt(headlinePrice)}${headlinePrice == null ? '' : '<small>골드</small>'}</div>
@@ -1175,15 +1192,15 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
         ${askTime ? `<div class="price-meta" id="detail-ask-time"><time datetime="${esc(it.ask_observed_at)}">${askTime}</time></div>` : ''}
         <div class="price-meta" id="min-ask-qty">${it.min_ask > 0 ? '' : it.listings === 0 ? '확인된 매물 없음' : '판매가 기록 없음'}</div>
       </div>`}
-    </div>
+    </div>`}
     ${hasDepth ? '<button class="quantity-jump" type="button" data-detail-jump="quantity-quote-panel">수량별 구매가 ↓</button>' : ''}
     </section>
     <div class="panel" id="price-panel">
       <div class="panel-head price-chart-head">
-        <h3>가격 추이</h3>
+        <h3>${season ? `${esc(season.label)} 가격 추이` : '가격 추이'}</h3>
       </div>
       <div class="chart${isZeroCard ? '' : ' tall'}" id="c1"></div>
-      ${isZeroCard ? '' : '<p class="price-context" id="price-position">최근 거래가와 비교하는 중…</p>'}
+      ${season || isZeroCard ? '' : '<p class="price-context" id="price-position">최근 거래가와 비교하는 중…</p>'}
       <details class="event-study" id="event-details">
         <summary><span>이벤트와 가격 변화</span><small id="event-count"></small><i aria-hidden="true">⌄</i></summary>
         <div class="event-body">
@@ -1192,7 +1209,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
         </div>
       </details>
       <div class="detail-jumps" role="group" aria-label="상세 화면 바로가기">
-        <button type="button" data-detail-jump="stock-panel">매물과 가격 ↓</button>
+        ${season ? '' : '<button type="button" data-detail-jump="stock-panel">매물과 가격 ↓</button>'}
         ${hasDepth ? '<button type="button" data-detail-jump="depth-panel">가격별 매물 수량 ↓</button>' : ''}
         ${isZeroCard ? '' : '<button type="button" data-detail-jump="weekday-panel">요일별 흐름 ↓</button>'}
       </div>
@@ -1201,7 +1218,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
       <div class="quantity-quote-head"><h3 id="quantity-quote-title">수량별 구매가</h3><small>확인한 매물 기준</small></div>
       <div id="quantity-quote"><p class="price-meta" role="status">매물별 수량을 불러오는 중…</p></div>
     </section>` : ''}
-    <details class="panel detail-metrics">
+    ${season ? '' : `<details class="panel detail-metrics">
       <summary>가격·거래 상세</summary>
       ${canCompare ? `<p class="quote-context">최저 매물가는 최근 24시간 평균 거래가 ${fmt(it.vwap24)}골드와${Math.abs(it.gap) < 0.05 ? ' 비슷해요.' : ` 비교해 <b>${fmt(Math.abs(it.gap), 1)}% ${it.gap < 0 ? '낮아요' : '높아요'}</b>.`}</p>` : ''}
       ${it.category === '칭호' && it.is_final && it.final_since ? `<p class="price-meta">칭호 D+는 같은 종결 성능 등급이 처음 등장한 날부터 계산합니다. 일반형은 프로스트의 전설, 플래티넘형은 프로스트의 전설 플래티넘을 기준으로 합니다. <a href="https://df.nexon.com/community/news/seriashop/541?category=2" target="_blank" rel="noopener noreferrer">최초 출시 안내 ↗</a></p>` : ''}
@@ -1241,6 +1258,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
       <p class="desc">관측된 매물을 낮은 가격부터 쌓아 보여줍니다.</p>
       <div id="depth">불러오는 중…</div>
     </div>` : ''}
+    `}
     ${isZeroCard ? '' : `<div class="panel" id="weekday-panel" data-detail-series>
       <h3>요일별 가격 흐름</h3>
       <p class="desc" id="weekday-desc">완료된 일봉을 분석하는 중…</p>
@@ -1282,7 +1300,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
   } catch (error) {
     if (!isCurrent()) return;
     document.getElementById('price-panel').innerHTML =
-      '<p role="status">가격 추이를 불러오지 못했습니다. 위에서 거래가와 매물가를 확인할 수 있어요. 차트를 보려면 잠시 뒤 새로고침해 주세요.</p>';
+      season ? '<p role="status">지난 시즌 차트를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>' : '<p role="status">가격 추이를 불러오지 못했습니다. 위에서 거래가와 매물가를 확인할 수 있어요. 차트를 보려면 잠시 뒤 새로고침해 주세요.</p>';
     if (hasDepth) document.getElementById('quantity-quote').innerHTML = '<p class="price-meta" role="status">수량별 구매가를 불러오지 못했어요.</p>';
     document.querySelectorAll('[data-detail-series]').forEach((panel) => { panel.hidden = true; });
     console.error(error);
@@ -1433,6 +1451,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
 
   const chartBasis = isZeroCard
     ? `일평균 ${cardTier} 최저 판매가 · 실제 거래가와 다릅니다.`
+    : season ? '일별 거래 수량을 반영한 중앙값이에요. 종료일에는 사용 기한 전 거래만 포함해요.'
     : s.inlineForecast ? '일별 평균 거래가(거래 수량 반영) · 점선은 요일 추가 ARIMA 실험 예측입니다.' : '일별 수량 가중 중앙값 · 상단의 최근 1시간 평균 거래가와 계산 기준이 다릅니다.';
   let calcNote = null;
   if (!isZeroCard && s.cleaning) {
@@ -1453,8 +1472,10 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
   if (!distribution) priceChart.textContent = '가격 차트를 불러오지 못했습니다.';
   else distribution.renderPriceDistribution(priceChart, isZeroCard
     ? { basis: 'ask', asOf: DATA.priceAsOf ?? DATA.builtAt, daily: d }
+    : season ? { ...s.distribution, asOf: season.endsAt, seasonEnded: true }
     : s.inlineForecast ? { ...s.distribution, metric: 'vwap', daily: d.map(row => ({ ...row, ...(s.distribution?.daily.find(p => p.d === row.d) ?? {}), vwap: row.vwap })), forecast: s.inlineForecast } : s.distribution,
     events.map(event => ({ ...event, badge: EVENT_TYPES[event.type].badge })), calcNote, chartBasis);
+  if (season) return;
   const chartsAvailable = await chartReady;
   if (!isCurrent()) return;
   const chartError = '<p role="status" class="desc">차트를 불러오지 못했습니다. 가격·매물 정보는 계속 확인할 수 있습니다. 잠시 후 다시 접속해 주세요.</p>';

@@ -62,7 +62,7 @@ export function renderForecast(box, series, meta) {
   const unevaluated = new Set(Object.keys(MODELS).filter((key) => !series.scores.some((s) => s.model === key && s.n > 0)));
   const versus = (s) => s.model === 'naive' ? '기준' : s.mape === null || s.naiveMape === null ? '—'
     : Math.abs(s.mape - s.naiveMape) < 0.005 ? '같음' : `${s.mape > s.naiveMape ? '+' : '−'}${Math.abs(s.mape - s.naiveMape).toFixed(2)}%p`;
-  box.innerHTML = `<div class="panel-head"><h3>${esc(series.label)} · 실험적 예측</h3><span class="tag">${hasModel ? '모델 비교 중' : '기준 예측 수집 중'}</span></div>
+  box.innerHTML = `${series.seasonEnded ? '' : `<div class="panel-head"><h3>${esc(series.label)} · 실험적 예측</h3><span class="tag">${hasModel ? '모델 비교 중' : '기준 예측 수집 중'}</span></div>
     <p class="desc">${series.unit === '골드' ? '대상일의 시간별 마지막 호가를 평균한 하루 가격' : '고정 구성 지수의 대상일 값'}을 예측합니다. 순간 최저가나 실제 구매 가능 가격을 뜻하지 않습니다.</p>
     <div class="kv research-kv"><div><div class="k">최근 완료 관측 · ${esc(latest?.d ?? '없음')}</div><div class="v">${fmt(latest?.value, series.unit === '골드' ? 0 : 2)}<small> ${esc(series.unit)}</small></div></div>
       <div><div class="k">이번 발행에 사용한 관측일</div><div class="v">${issue?.train.length ?? 0}<small>일 / 최근 56일</small></div></div></div>
@@ -75,6 +75,7 @@ export function renderForecast(box, series, meta) {
     <div class="table-scroll"><table><thead><tr><th>비교 방식</th><th>발행일 +1일<br>${esc(predictions.find((p) => p.h === 1)?.d ?? '대기')}</th><th>발행일 +7일<br>${esc(predictions.find((p) => p.h === 7)?.d ?? '대기')}</th></tr></thead><tbody>
       ${Object.entries(MODELS).map(([key, label]) => `<tr><th>${label}${unevaluated.has(key) ? ' <span class="tag g">평가 전</span>' : ''}</th>${[1, 7].map((h) => `<td${unevaluated.has(key) ? ' class="r-dim"' : ''}>${fmt(predictions.find((p) => p.model === key && p.h === h)?.value, series.unit === '골드' ? 0 : 2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     ${unevaluated.size ? '<p class="hint">‘평가 전’은 아직 실제 가격과 비교한 기록이 없는 방식입니다. 값이 최근 가격과 크게 달라도 근거가 쌓이기 전에는 참고로만 보세요.</p>' : ''}
+    `}
     <h4>발행 이후 실제 가격과 비교</h4>
     ${meta.methodNote ? `<p class="hint">${esc(meta.methodNote)}</p>` : ''}
     <div class="table-scroll"><table><thead><tr><th>방식 · 거리</th><th>평가 수</th><th>평균 오차(MAPE)</th><th>같은 사례의 최근 가격 유지</th><th>기준 대비</th></tr></thead><tbody>
@@ -82,9 +83,10 @@ export function renderForecast(box, series, meta) {
     </tbody></table></div>
     <p class="hint">MAPE는 예측과 실제 가격의 차이를 실제 가격에 대한 %로 낸 값의 평균이며, 작을수록 좋습니다. 모델마다 평가할 수 있는 날짜가 달라 같은 날짜의 최근 가격 유지 오차와 나란히 둡니다. 기준 대비가 +이면 최근 가격을 그대로 두는 것보다 오차가 큰 것입니다.
       대상일 종료 후 최소 24시간을 더 기다린 첫 정상 집계에서 실측을 고정합니다. 확정일 ${series.settled}일 중 미관측 ${series.missingActuals}일은 평가에서 제외합니다.
-      예측은 매일 KST 02시 이후 첫 정상 실행에 발행하며 당일 가격은 학습하지 않으므로, 표의 +1일(발행일 다음 날)은 마지막 학습일보다 2일 뒤입니다.
+      예측은 KST 02시 이후 첫 정상 실행에 발행하며 당일 가격은 학습하지 않으므로, 표의 +1일(발행일 다음 날)은 마지막 학습일보다 2일 뒤입니다.
       같은 요일 방식은 학습 범위의 마지막 7일 주기를 반복합니다(+7일 예측은 발행일 −7일 값).
       관측 수는 독립 표본 수가 아니며, 수익성·통계적 유의성을 입증하지 않습니다.</p>`;
+  if (series.seasonEnded) return () => {};
   const lines = [{ label: '실측', color: colors.ink, points: series.daily.slice(-56) },
     ...Object.entries(MODELS).map(([model, label]) => ({ label, color: colors[MODEL_STYLE[model].color], style: MODEL_STYLE[model].style,
       points: predictions.filter((p) => p.model === model) }))];

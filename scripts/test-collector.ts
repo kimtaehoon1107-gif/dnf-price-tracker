@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
 import { readFileSync } from 'node:fs';
+import * as seasons from '../src/item-seasons.ts';
 import * as logic from '../src/market-logic.ts';
 
 const source = (name: string) => stripTypeScriptTypes(readFileSync(`src/${name}.ts`, 'utf8'));
@@ -63,11 +64,15 @@ for (const count of [399, 400]) {
   assert(invalidated, '재관측 매물의 이전 소진 판정을 무효화해야 한다.');
 }
 
-async function runCollector(once: boolean, failures: boolean[]) {
-  let clock = Date.now(), call = 0;
+const golgo = '4a737b2ae337a57260ca4663ce6a9bb0';
+const deletion = Date.parse('2026-12-24T06:00:00+09:00');
+async function runCollector(once: boolean, failures: boolean[], start?: number, main = true) {
+  let clock = start ?? Date.now(), call = 0;
+  const paused: string[] = [];
   const stop = new Error('mock exit');
   const processMock = {
-    argv: ['node', 'run.ts', ...(once ? ['--once'] : ['--minutes', '3'])], env: {},
+    argv: ['node', 'run.ts', ...(once ? ['--once'] : ['--minutes', '3'])],
+    env: { COLLECT_SOURCE: 'actions', GITHUB_ACTIONS: 'true', GITHUB_REF: main ? 'refs/heads/main' : 'refs/heads/test' },
     exitCode: 0, on() {}, exit(code: number) { this.exitCode = code; throw stop; },
   };
   const context = vm.createContext({
@@ -76,22 +81,37 @@ async function runCollector(once: boolean, failures: boolean[]) {
     setTimeout(fn: () => void, ms: number) { clock += ms; queueMicrotask(fn); },
   });
   const modules: Record<string, vm.Module> = {
+    './item-seasons.ts': synthetic(seasons, context),
     './collect.ts': synthetic({ collectItem: async () => {
       const fail = failures[Math.min(call++, failures.length - 1)];
       if (fail) throw new Error('API fixture failure');
       return { soldRows: 0, soldNew: 0, deltas: 0, qtyObserved: 0, saturated: false, spanMin: null };
     } }, context),
-    './db.ts': synthetic({ query: async () => ({ rows: [{ item_id: 'fixture', item_name: 'fixture',
-      poll_interval_sec: 120, last_success: null }] }), pool: { end: async () => {} } }, context),
+    './db.ts': synthetic({ query: async (sql: string, args: string[][]) => {
+      if (sql.startsWith('UPDATE')) {
+        assert.match(sql, /SET tracked=false WHERE tracked AND item_id=ANY/);
+        paused.push(...args[0]);
+        return { rowCount: args[0].length };
+      }
+      return { rows: [{ item_id: start ? golgo : 'fixture', item_name: 'fixture',
+        poll_interval_sec: 120, last_success: null }] };
+    }, pool: { end: async () => {} } }, context),
     './market-logic.ts': synthetic(logic, context),
   };
   const module = new vm.SourceTextModule(source('run'), { context });
   await module.link((name) => modules[name]);
   try { await module.evaluate(); } catch (e) { if (e !== stop) throw e; }
+  if (start) {
+    assert.equal(call, start < deletion ? 1 : 0, '종료 후 API 호출 금지');
+    assert.deepEqual(paused, main ? [golgo] : [], '운영 main에서만 종료 품목 수집 중지');
+  }
   return processMock.exitCode;
 }
 assert.equal(await runCollector(true, [true]), 1);
 assert.equal(await runCollector(true, [false]), 0);
 assert.equal(await runCollector(false, [true]), 1);
 assert.equal(await runCollector(false, [true, false]), 0);
+assert.equal(await runCollector(false, [false], deletion - 60000), 0);
+assert.equal(await runCollector(true, [false], deletion), 0);
+assert.equal(await runCollector(true, [false], deletion, false), 0);
 console.log('수집 경계·재관측·실패 상태 테스트 통과');

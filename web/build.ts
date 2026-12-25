@@ -8,6 +8,7 @@
 
 import { mkdirSync, writeFileSync, copyFileSync, rmSync, readFileSync } from 'node:fs';
 import { buildPool, setBuildClock } from '../src/build-db.ts';
+import { endedSeasons } from '../src/item-seasons.ts';
 import { HistoryCache } from '../src/history-cache.ts';
 import { r2Store } from '../src/archive.ts';
 import type { QueryResultRow } from 'pg';
@@ -41,16 +42,18 @@ await query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
 const quality = await checkCandles(client);
 if (quality.mismatches) throw new Error(`시간봉 정합성 불일치 ${quality.mismatches}봉 — 새 분석 배포를 중단합니다.`);
 if (quality.stale) throw new Error(`시간봉 집계가 ${quality.maxAgeMinutes}분을 초과해 지연됐습니다 — 새 분석 배포를 중단합니다.`);
+const ended = endedSeasons(quality.checkedAt);
+const endedIds = [...ended.keys()];
 const collection = (await query<{ last_success: Date | null; stale: string[] }>(`
   WITH last AS (
     SELECT i.item_name, i.poll_interval_sec, MAX(r.finished_at) AS t
     FROM items i LEFT JOIN collection_runs r ON r.item_id=i.item_id
       AND r.error IS NULL AND r.finished_at IS NOT NULL
-    WHERE i.tracked GROUP BY i.item_id
+    WHERE i.tracked AND NOT (i.item_id=ANY($1)) GROUP BY i.item_id
   ) SELECT MAX(t) AS last_success,
       COALESCE(array_agg(item_name ORDER BY item_name) FILTER (
         WHERE t IS NULL OR t < now()-make_interval(secs=>poll_interval_sec*5)), '{}') AS stale
-    FROM last`)).rows[0];
+    FROM last`, [endedIds])).rows[0];
 // Display reads are deliberately separate from immutable research protocols.
 const displayCleaning = (await query('SELECT * FROM display.cleaning_days ORDER BY item_id,day')).rows;
 const OUT = 'dist';
@@ -462,12 +465,13 @@ for (const it of items) {
   const d = dailyBy.get(it.item_id) ?? [];
   const complete = d.filter((x) => x.d < todayKst && x.d < completeDay);
   const tradesPerDay = it.span_days > 0.5 ? it.trades / it.span_days : it.trades * 2;
-  const f = it.price_basis === 'trade' && tradesPerDay >= 5
+  const canForecast = it.price_basis === 'trade' && tradesPerDay >= 5 && !ended.has(it.item_id);
+  const f = canForecast
     ? forecast(complete as Point[], market, 7, todayKst)
     : null;
   if (f) forecasts.set(it.item_id, f);
   // 참고 범위는 화면에 그리지 않고 분석 페이지의 과거 재구성 평가에만 쓴다. D등급 제외 규칙은 예측과 같다.
-  const band = it.price_basis === 'trade' && tradesPerDay >= 5 ? naiveBand(complete as Point[], 7, todayKst) : null;
+  const band = canForecast ? naiveBand(complete as Point[], 7, todayKst) : null;
   if (band) bands.set(it.item_id, band);
   // 상세 화면이 처음에 쓰는 핵심 파일과, 패널이 보일 때 받는 호가 차이 파일로 나눠 쓴다(src/series-split.ts).
   const observedDepth = depthBy.get(it.item_id) ?? [];
@@ -585,7 +589,7 @@ const marketRankingRows = (await query<{
 const marketRanking = {
   gameDayTurnover: await gameDayTurnover(client, quality.through),
   capturedAt: marketRankingRows[0]?.captured_at ?? null,
-  items: marketRankingRows.map((row) => ({
+  items: marketRankingRows.filter(row => !ended.has(row.item_id)).map((row) => ({
     ...row,
     img: `https://img-api.neople.co.kr/df/items/${row.item_id}`,
   })),
@@ -598,12 +602,12 @@ const meta = (await query<{
   depletion_qty: number;
 }>(`
   SELECT (SELECT COALESCE(SUM(n), 0)::int FROM candles_1h) trades,
-         (SELECT COUNT(*)::int FROM items WHERE tracked) items,
+         (SELECT COUNT(*)::int FROM items WHERE tracked AND NOT (item_id=ANY($1))) items,
          (SELECT to_char(MIN(hour) AT TIME ZONE 'Asia/Seoul','YYYY-MM-DD') FROM candles_1h) lo,
          (SELECT to_char(MAX(hour) AT TIME ZONE 'Asia/Seoul','YYYY-MM-DD') FROM candles_1h) hi,
          (SELECT COALESCE(SUM(qty_sold),0)::int FROM listing_deltas
           WHERE reason <> 'expired' AND invalidated_at IS NULL
-            AND observed_at > now() - interval '7 days') depletion_qty`)).rows[0];
+            AND observed_at > now() - interval '7 days') depletion_qty`, [endedIds])).rows[0];
 
 const health = (await query<{
   checks24: number; global_uptime24: number | null;
@@ -617,15 +621,16 @@ const health = (await query<{
          COUNT(stale_items) FILTER (WHERE checked_at > now() - interval '24 hours')::int AS item_checks24,
          (100.0 * (1 - SUM(stale_items) FILTER (WHERE checked_at > now() - interval '24 hours')::numeric
            / NULLIF(COUNT(stale_items) FILTER (WHERE checked_at > now() - interval '24 hours')
-             * (SELECT COUNT(*) FROM items WHERE tracked), 0)))::float8 AS item_uptime24,
+             * $1::int, 0)))::float8 AS item_uptime24,
          COUNT(*) FILTER (WHERE checked_at > now() - interval '24 hours' AND stale_items > 0)::int AS stale_checks24,
          (SELECT stale_items FROM collection_health ORDER BY checked_at DESC LIMIT 1) AS latest_stale_items
-  FROM collection_health`)).rows[0];
+  FROM collection_health`, [meta.items])).rows[0];
 
 const withMeta = items.map((it) => {
   const f = forecasts.get(it.item_id);
   return {
     ...it,
+    endedSeason: ended.get(it.item_id),
     // 아이콘은 Neople이 공식 제공한다. 이미지를 굽지 않고 URL만 넘겨 CDN 캐시에 맡긴다.
     img: `https://img-api.neople.co.kr/df/items/${it.item_id}`,
     spark: (dailyBy.get(it.item_id) ?? []).slice(-14).map((d) => d.vwap),

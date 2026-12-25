@@ -12,6 +12,7 @@ import './test-settle-forecast-improvement.ts';
 import './test-market-logic.ts';
 import './test-analysis.ts';
 import './test-collector.ts';
+import './test-item-seasons.ts';
 import './test-candle-freshness.ts';
 import './test-legendary.ts';
 import './test-legendary-scan.ts';
