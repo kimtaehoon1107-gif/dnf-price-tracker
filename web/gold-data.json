@@ -5,10 +5,10 @@
   "series": "골드 판매글 제시가의 일별 산술평균",
   "sampleRule": "제목에서 100만 골드당 원 단가가 확인되는 글 중 같은 작성자 표시명에서 하루 가장 최근 글 한 건",
   "collection": {
-    "date": "2026-12-27",
+    "date": "2026-12-28",
     "method": "검색어 없이 브라우저의 팝니다 게시판 목록을 50개씩 열어 확인. 제목의 단가가 모호하거나 제시가가 없는 글은 제외.",
-    "reviewedPostCount": 1425,
-    "titlesWithQuoteCount": 1327,
+    "reviewedPostCount": 1447,
+    "titlesWithQuoteCount": 1343,
     "batches": [
       {
         "from": "2026-11-28",
@@ -81,12 +81,20 @@
         "reviewed": 15,
         "quotes": 12,
         "samples": 9
+      },
+      {
+        "from": "2026-12-27",
+        "through": "2026-12-27",
+        "checked": "2026-12-28",
+        "reviewed": 22,
+        "quotes": 16,
+        "samples": 12
       }
     ]
   },
   "startDate": "2026-09-07",
-  "throughDate": "2026-12-26",
-  "totalSamples": 1095,
+  "throughDate": "2026-12-27",
+  "totalSamples": 1107,
   "days": [
     {
       "date": "2026-09-07",
@@ -642,6 +650,11 @@
       "date": "2026-12-26",
       "meanWonPerMillionGold": 647.7777777777778,
       "sampleCount": 9
+    },
+    {
+      "date": "2026-12-27",
+      "meanWonPerMillionGold": 632.5,
+      "sampleCount": 12
     }
   ]
 }
