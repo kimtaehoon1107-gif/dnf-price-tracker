@@ -8,7 +8,7 @@
 
 import { mkdirSync, writeFileSync, copyFileSync, rmSync, readFileSync } from 'node:fs';
 import { buildPool, setBuildClock } from '../src/build-db.ts';
-import { endedSeasons } from '../src/item-seasons.ts';
+import { endedSeasons, reissuedSeason } from '../src/item-seasons.ts';
 import { HistoryCache } from '../src/history-cache.ts';
 import { r2Store } from '../src/archive.ts';
 import type { QueryResultRow } from 'pg';
@@ -514,22 +514,24 @@ const pkg = vw.find((r) => r.item_name === '숲속의 유랑악단 패키지');
 const parts = vw.filter((r) => r.item_name !== '숲속의 유랑악단 패키지');
 const partsComplete = PARTS.every((name) => parts.some((part) => part.item_name === name));
 
-const bunny = JSON.parse(readFileSync('config/bunny-package.json', 'utf8')) as {
-  items: { id: string; name: string }[];
-};
-const bunnyPrices = (await query<{ item_id: string; vwap: number; n: number }>(`
+type PackageItems = { items: { id: string; name: string }[] };
+const bunny: PackageItems = JSON.parse(readFileSync('config/bunny-package.json', 'utf8'));
+const awakening: PackageItems = JSON.parse(readFileSync('config/awakening-package.json', 'utf8'));
+const boxPrices = (await query<{ item_id: string; vwap: number; n: number }>(`
   SELECT item_id, (SUM(unit_price::numeric*count)/SUM(count))::float8 vwap, COUNT(*)::int n
   FROM display.trades
   WHERE sold_date > now() - interval '24 hours' AND sold_date <= now()
     AND item_id = ANY($1)
-  GROUP BY item_id`, [bunny.items.map(item => item.id)])).rows;
-const bunnyMargin = {
-  items: bunny.items.map(item => {
-    const price = bunnyPrices.find(row => row.item_id === item.id);
+  GROUP BY item_id`, [[...bunny.items, ...awakening.items].map(item => item.id)])).rows;
+function boxMargin(pack: PackageItems) {
+  const items = pack.items.map(item => {
+    const price = boxPrices.find(row => row.item_id === item.id);
     return { ...item, vwap: price?.vwap ?? null, n: price?.n ?? 0 };
-  }),
-  fee: 0.03,
-};
+  });
+  return { items, fee: 0.03 };
+}
+const bunnyMargin = boxMargin(bunny);
+const awakeningMargin = boxMargin(awakening);
 
 // 패키지 출시·종료일과, 우리가 실제로 관측을 시작한 날.
 // 출시일이 관측 시작보다 앞서면 t=0이 없어 출시 충격은 분석할 수 없다.
@@ -553,9 +555,11 @@ const legendaryRows = (await history('legendaryRows', 'captured_at', ['captured_
     FROM legendary_card_floor WHERE upgrade = 0 ORDER BY captured_at, id`)).rows;
 const forestMargin = { pkg: pkg?.vwap ?? null, pkgN: pkg?.n ?? 0, parts, partsComplete,
   partsSum: parts.reduce((s, r) => s + r.vwap, 0), fee: 0.03, event: packageEvent };
-const bunnyDaily = packageDailyMargins(bunny.items.map(item => item.id), dailyBy,
-  new Date(quality.through).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }), bunnyMargin.fee);
-const research = { ...await researchExport(client, quality.checkedAt, quality.through, historyCache, true), bunnyMargin, bunnyDaily, forestMargin };
+const completeBefore = new Date(quality.through).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+const bunnyDaily = packageDailyMargins(bunny.items.map(item => item.id), dailyBy, completeBefore, bunnyMargin.fee);
+const awakeningDaily = packageDailyMargins(awakening.items.map(item => item.id), dailyBy, completeBefore, awakeningMargin.fee);
+const research = { ...await researchExport(client, quality.checkedAt, quality.through, historyCache, true),
+  bunnyMargin, bunnyDaily, awakeningMargin, awakeningDaily, forestMargin };
 writeFileSync(`${OUT}/data/research.json`, JSON.stringify(research));
 const researchView = researchViews(research);
 mkdirSync(`${OUT}/data/research-series`,{recursive:true});
@@ -631,6 +635,7 @@ const withMeta = items.map((it) => {
   return {
     ...it,
     endedSeason: ended.get(it.item_id),
+    reissuedSeason: reissuedSeason(it.item_id, quality.checkedAt),
     // 아이콘은 Neople이 공식 제공한다. 이미지를 굽지 않고 URL만 넘겨 CDN 캐시에 맡긴다.
     img: `https://img-api.neople.co.kr/df/items/${it.item_id}`,
     spark: (dailyBy.get(it.item_id) ?? []).slice(-14).map((d) => d.vwap),
@@ -725,7 +730,7 @@ writeFileSync(`${OUT}/data/summary.json`, JSON.stringify({
   archiveVerifiedAt: process.env.BUILD_ARCHIVE_VERIFIED_AT ? JSON.parse(process.env.BUILD_ARCHIVE_VERIFIED_AT) : undefined,
   cardWeekday: cardWeekdaySummary,
   weekdayTrends,
-  bunnyMargin,
+  bunnyMargin, awakeningMargin,
   margin: forestMargin,
 }));
 

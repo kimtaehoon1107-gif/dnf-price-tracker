@@ -1,5 +1,5 @@
 import { esc, fmt, timeText, plot, renderForecast, palette, legendKey } from './research-ui.js?v=20261226-season';
-import { bunnyPackagePanelHTML, packagePanelHTML } from './package.js?v=20261219-margin';
+import { boxPackagePanelHTML, packagePanelHTML } from './package.js?v=20270101-awakening';
 
 let data, disposers = [], generation = 0;
 const requests = new Map();
@@ -89,23 +89,26 @@ async function groups(version) {
 
 
 function packageStudy() {
-  const forest = location.hash !== '#package/bunny';
-  const picker = `<nav class="research-tabs package-picker" aria-label="패키지 선택"><a href="#package/bunny"${forest ? '' : ' class="on" aria-current="page"'}>바니바니</a><a href="#package/forest"${forest ? ' class="on" aria-current="page"' : ''}>숲속의 유랑악단</a></nav>`;
+  const key = location.hash === '#package/awakening' ? 'awakening' : location.hash === '#package/bunny' ? 'bunny' : 'forest';
+  const choices = { awakening: '각성의 서', bunny: '바니바니', forest: '숲속의 유랑악단' };
+  const picker = `<nav class="research-tabs package-picker" aria-label="패키지 선택">${Object.entries(choices).map(([id, name]) =>
+    `<a href="#package/${id}"${key === id ? ' class="on" aria-current="page"' : ''}>${name}</a>`).join('')}</nav>`;
   const p = data.package;
-  if (!forest) {
-    const bunny = bunnyPackagePanelHTML(data.bunnyMargin);
-    const days = data.bunnyDaily ?? [];
+  if (key !== 'forest') {
+    const isNewYear = key === 'awakening';
+    const panel = boxPackagePanelHTML(data[key + 'Margin'], key);
+    const days = data[key + 'Daily'] ?? [];
     const colors = palette();
     const points = key => days.map(day => ({d:day.d,value:day[key]}));
-    view.innerHTML = `${picker}${bunny || '<div class="panel">바니바니 자료를 기다리고 있어요.</div>'}
-      <p class="hint">판매기간 2026.11.12~12.31 · <a href="https://df.nexon.com/community/news/event/list">공식 목록 기준</a></p>
-      <section class="panel"><h3>본체와 구성 상자 가격</h3><p class="desc">완료 일봉의 수량 가중 평균 거래가. 같은 날 구성 상자 3종 모두 관측된 날에 합계가 표시돼요.</p>
-        <div class="stock-legend">${legendKey(colors.ink,'본체')}${legendKey(colors.warm,'구성품 합계')}</div><div class="chart" id="bunny-price-chart"></div></section>
-      <section class="panel"><h3>일별 해체 마진</h3><p class="desc">같은 날 모든 구성품과 본체 거래가 확인되면 수수료 3%를 반영해 계산해요. 빠진 날짜는 공백이에요.</p><div class="chart" id="bunny-margin-chart"></div></section>`;
-    if (days.some(day => day.price !== null || day.parts !== null)) disposers.push(plot(document.getElementById('bunny-price-chart'),[{label:'본체',color:colors.ink,points:points('price')},{label:'구성품 합계',color:colors.warm,points:points('parts')}],'골드'));
-    else document.getElementById('bunny-price-chart').textContent = '완료 일봉을 기다리고 있어요.';
-    if (days.some(day => day.margin !== null)) disposers.push(plot(document.getElementById('bunny-margin-chart'),[{label:'해체 마진',color:colors.blue,points:points('margin')}],'%'));
-    else document.getElementById('bunny-margin-chart').textContent = '본체와 모든 구성 상자의 관측을 기다리고 있어요.';
+    view.innerHTML = `${picker}${panel || `<div class="panel">${choices[key]} 자료를 기다리고 있어요.</div>`}
+      <p class="hint">${isNewYear ? '판매 기간 2027.1.1 0시부터 1.28 점검 전까지 · 패키지와 상자는 1.28 오전 6시 삭제 예정' : '판매 기간 2026.11.12~12.31'}</p>
+      <section class="panel"><h3>본체와 구성 상자 가격</h3><p class="desc">하루가 끝나면 그날의 평균 거래가를 표시해요. 같은 날 상자 ${isNewYear ? 5 : 3}종이 모두 거래되면 합계도 볼 수 있어요.</p>
+        <div class="stock-legend">${legendKey(colors.ink,'본체')}${legendKey(colors.warm,'구성품 합계')}</div><div class="chart" id="box-price-chart"></div></section>
+      <section class="panel"><h3>일별 해체 마진</h3><p class="desc">같은 날 모든 구성품과 본체 거래가 확인되면 수수료 3%를 반영해 계산해요. 빠진 날짜는 공백이에요.</p><div class="chart" id="box-margin-chart"></div></section>`;
+    if (days.some(day => day.price !== null || day.parts !== null)) disposers.push(plot(document.getElementById('box-price-chart'),[{label:'본체',color:colors.ink,points:points('price')},{label:'구성품 합계',color:colors.warm,points:points('parts')}],'골드'));
+    else document.getElementById('box-price-chart').textContent = '첫날 거래가 마감된 뒤 일별 가격이 표시돼요.';
+    if (days.some(day => day.margin !== null)) disposers.push(plot(document.getElementById('box-margin-chart'),[{label:'해체 마진',color:colors.blue,points:points('margin')}],'%'));
+    else document.getElementById('box-margin-chart').textContent = '본체와 모든 구성 상자의 관측을 기다리고 있어요.';
     return;
   }
   if (!p.event) { view.innerHTML = picker + '<div class="panel">연결된 패키지 이벤트가 없습니다.</div>'; return; }
@@ -176,7 +179,7 @@ function packageStudy() {
 
 // 탭 세 개가 같은 방식으로 동작한다: 종류별 지수·예측 / 품목별 예측 비교 / 패키지 이벤트.
 // 예측 비교는 research.json 없이 자기 자료만 쓰므로 그 탭에서는 기다리지 않는다.
-const TABS = { groups: '#groups', review: '#forecast-review', package: '#package/bunny' };
+const TABS = { groups: '#groups', review: '#forecast-review', package: '#package/awakening' };
 const TITLES = { groups: '종류별 추세와 패키지 분석', review: '품목별 예측 비교', package: '패키지 가격 분석' };
 const currentTab = () => location.hash.startsWith('#forecast-review') ? 'review' : location.hash === '#package' || location.hash.startsWith('#package/') ? 'package' : 'groups';
 // 첫 방문은 작은 목록 또는 패키지 자료부터 받으며 선택한 종류의 시계열을 이어서 요청한다.

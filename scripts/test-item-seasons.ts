@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { Client } from 'pg';
-import { endedSeasons } from '../src/item-seasons.ts';
+import { endedSeasons, reissuedSeason } from '../src/item-seasons.ts';
 import { ownedItems } from '../src/live-projects.ts';
 import { activeForecastItems } from '../src/daily-forecast-input.ts';
 import { rankedItems } from '../web/sidebar-model.js';
@@ -9,6 +9,19 @@ import { rankedItems } from '../web/sidebar-model.js';
 const before = '2026-12-24T05:59:59.999+09:00';
 const end = '2026-12-23T21:00:00Z';
 const ended = endedSeasons(end);
+const returned = '2027-01-01T00:00:00+09:00';
+const ticket = '2fa4e7695e0525198410238b68145800';
+const box = 'c056e9b960204ed75706447b437c91df';
+assert.equal(endedSeasons(Date.parse(returned) - 1).size, 13);
+assert.equal(endedSeasons(returned).size, 0);
+assert.equal(reissuedSeason(ticket, end), undefined);
+assert.equal(reissuedSeason(ticket, returned)?.previousEnd, '2026-12-24T06:00:00+09:00');
+assert.equal(reissuedSeason(box, returned), undefined);
+assert.equal(endedSeasons('2027-01-28T05:59:59+09:00').size, 0);
+assert.deepEqual([...endedSeasons('2027-01-28T06:00:00+09:00').keys()], [box]);
+assert.equal(endedSeasons('2027-12-23T05:59:59+09:00').has(ticket), false);
+assert.equal(endedSeasons('2027-12-23T06:00:00+09:00').get(ticket)?.label, '2027 시즌');
+assert.equal(reissuedSeason(ticket, '2027-12-23T06:00:00+09:00'), undefined);
 const catalog = JSON.parse(readFileSync('data/market-items.json', 'utf8'));
 const names = catalog.filter((r:any) => ended.has(r.itemId)).map((r:any) => r.itemName);
 assert.deepEqual(names.sort(), Array.from({length:13}, (_,i) => `+${i+3} 장비 증폭권[골고라이언]`).sort());
@@ -24,6 +37,7 @@ const items = [...tickets, { ...tickets[0], id:'new-season-id' }].map(t => ({
 }));
 assert.equal(activeForecastItems(items, before).length, 10);
 assert.deepEqual(activeForecastItems(items, end), items.slice(-1));
+assert.deepEqual(activeForecastItems(items, returned), items);
 const ranks = rankedItems(items.map(i => ({ ...i, endedSeason:ended.get(i.item_id) })), 'up');
 assert.deepEqual(ranks.map(i => i.item_id), ['new-season-id']);
 

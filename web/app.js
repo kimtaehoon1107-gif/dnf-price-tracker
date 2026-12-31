@@ -2,7 +2,7 @@ import { loadSummary } from "./summary-data.js?v=20261010-ux-polish";
 // 대시보드 + 아이템 상세. 해시 라우팅으로 한 페이지에서 처리한다.
 
 import { askGap, representativePrice, matchesCategory, summarizeWeekdays, pricePosition, marketSearchTerm, marketWatchKey, readMarketWatch } from './metrics.js?v=20261125-market-review';
-import { packagePanelHTML, bunnyPackagePanelHTML } from './package.js?v=20261219-margin';
+import { packagePanelHTML, boxPackagePanelHTML } from './package.js?v=20270101-awakening';
 
 const fmt = (n, d = 0) => n === null || n === undefined || !isFinite(n)
   ? '-' : Number(n).toLocaleString('ko-KR', { maximumFractionDigits: d });
@@ -792,7 +792,8 @@ function renderList() {
     <details class="market-overview"><summary>시장 요약</summary>${summaryCards()}</details>
     ${tab === '카드' ? cardJobTabs() : ''}
     ${tab === '유랑악단 패키지' ? packagePanelHTML(DATA) : ''}
-    ${tab === '바니바니 패키지' ? bunnyPackagePanelHTML(DATA.bunnyMargin) : ''}
+    ${tab === '각성의 서 패키지' ? boxPackagePanelHTML(DATA.awakeningMargin, 'awakening') : ''}
+    ${tab === '바니바니 패키지' ? boxPackagePanelHTML(DATA.bunnyMargin) : ''}
     ${weekdayTrendHTML()}
     ${tab === '실반 하모니 박스' ? `<p class="desc">실반 멜로디 카드와 선택한 개봉 보상 4종의 시세입니다. 실반 하모니 박스는 NPC 개봉 메뉴로, 별도 거래 가격이 없습니다. <a href="https://df.nexon.com/pg/forestbandpkg" target="_blank" rel="noopener">공식 안내 ↗</a></p>` : ''}
 
@@ -1116,6 +1117,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
   // Start chart requests alongside the series request.
   const distributionReady = loadDistribution();
   const season = it.endedSeason;
+  const returned = it.reissuedSeason;
   const chartReady = !season && Promise.resolve().then(loadChartLibrary).then(() => true, () => false);
   const baseItem = it;
   const hasDepth = !season && ['재료·소모품', '소울 결정'].includes(it.category);
@@ -1154,6 +1156,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
       <div>
         <h2>${esc(it.item_name)}${seasonBadge(it)}${it.is_final ? '<span class="tag fin">종결</span>' : ''}${isZeroCard ? `<span class="tag">${cardTier}</span>` : ''}</h2>
         <div class="meta">${esc(it.item_rarity)} · ${esc(it.item_type_detail)}${it.slot ? ' · ' + esc(it.slot) : ''}${it.job_role ? ' · ' + esc(it.job_role) : ''}${selectedKeyStat ? ' · 부여 능력치 ' + esc(selectedKeyStat) : ''}</div>
+        ${returned ? `<div class="meta"><b>${esc(returned.label)} 재출시</b> · ${esc(returned.startsAt.slice(0,10))}부터 거래 재개 · ${esc(returned.endsAt.slice(0,10))} 06시 삭제 예정 <a href="${esc(returned.notice)}" target="_blank" rel="noopener noreferrer">공식 안내 ↗</a></div>` : ''}
         ${it.is_final && it.final_since ? `<div class="meta">${it.category === '칭호' ? '종결 성능 최초 등장' : '종결 지정'} ${it.final_since} · <b style="color:var(--ink-2)">D+${sinceDays(it.final_since)}</b></div>` : ''}
       </div>
       <div class="watch-actions">
@@ -1200,6 +1203,7 @@ async function renderDetail(it, isCurrent = () => location.hash.slice(1) === it.
         <h3>${season ? `${esc(season.label)} 가격 추이` : '가격 추이'}</h3>
       </div>
       <div class="chart${isZeroCard ? '' : ' tall'}" id="c1"></div>
+      ${returned ? `<p class="hint">지난 시즌은 ${esc(returned.previousEnd.slice(0,10))}에 끝났어요. 지난 시즌에 수집한 거래가 있으면 같은 차트에서 볼 수 있어요.</p>` : ''}
       ${season || isZeroCard ? '' : '<p class="price-context" id="price-position">최근 거래가와 비교하는 중…</p>'}
       <details class="event-study" id="event-details">
         <summary><span>이벤트와 가격 변화</span><small id="event-count"></small><i aria-hidden="true">⌄</i></summary>

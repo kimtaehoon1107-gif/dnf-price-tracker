@@ -66,6 +66,7 @@ for (const count of [399, 400]) {
 
 const golgo = '4a737b2ae337a57260ca4663ce6a9bb0';
 const deletion = Date.parse('2026-12-24T06:00:00+09:00');
+const reissue = Date.parse('2027-01-01T00:00:00+09:00');
 async function runCollector(once: boolean, failures: boolean[], start?: number, main = true) {
   let clock = start ?? Date.now(), call = 0;
   const paused: string[] = [];
@@ -102,8 +103,8 @@ async function runCollector(once: boolean, failures: boolean[], start?: number, 
   await module.link((name) => modules[name]);
   try { await module.evaluate(); } catch (e) { if (e !== stop) throw e; }
   if (start) {
-    assert.equal(call, start < deletion ? 1 : 0, '종료 후 API 호출 금지');
-    assert.deepEqual(paused, main ? [golgo] : [], '운영 main에서만 종료 품목 수집 중지');
+    assert.equal(call, start < deletion || start === reissue ? 1 : 0, '종료 후 API 호출 금지');
+    assert.deepEqual(paused, main && start !== reissue ? [golgo] : [], '운영 main에서만 종료 품목 수집 중지');
   }
   return processMock.exitCode;
 }
@@ -113,5 +114,6 @@ assert.equal(await runCollector(false, [true]), 1);
 assert.equal(await runCollector(false, [true, false]), 0);
 assert.equal(await runCollector(false, [false], deletion - 60000), 0);
 assert.equal(await runCollector(true, [false], deletion), 0);
+assert.equal(await runCollector(true, [false], reissue), 0);
 assert.equal(await runCollector(true, [false], deletion, false), 0);
 console.log('수집 경계·재관측·실패 상태 테스트 통과');

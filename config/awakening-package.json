@@ -1,0 +1,14 @@
+{
+  "name": "2027 각성의 서 패키지",
+  "category": "각성의 서 패키지",
+  "source": "https://df.nexon.com/community/news/seriashop/677",
+  "launch": "2027-01-01T00:00:00+09:00",
+  "items": [
+    {"id":"7fe502aabb81299cbb16a773a92132e2","name":"2027 각성의 서 패키지","type":"세라샵 패키지","role":"패키지"},
+    {"id":"c66dc95fe126f7ae419b6e55add04bb8","name":"2027 각성의 서 아바타 풀세트 선택 상자","type":"선택 부스터","role":"구성품"},
+    {"id":"42c5dfcead412fd5fd602c0c215803d0","name":"2027 각성의 서 칭호 상자","type":"선택 부스터","role":"구성품"},
+    {"id":"ae33104adada4589040c55cda3f2cebf","name":"2027 각성의 서 오라 상자","type":"선택 부스터","role":"구성품"},
+    {"id":"a4e0b2e3fbc52a41b6ac86ecd319d9b9","name":"2027 각성의 서 크리쳐 상자","type":"선택 부스터","role":"구성품"},
+    {"id":"c7a143396bbb37f9932d2a46717a02a0","name":"2027 각성의 서 세라 상자","type":"부스터","role":"구성품"}
+  ]
+}
