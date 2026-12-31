@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { Client } from 'pg';
 import { quote } from './archive.ts';
 import { mergeTradeHistory, mergeSnapshotHistory, type HistoryOwner } from './history-merge.ts';
+import { endedSeasons } from './item-seasons.ts';
 import { buildDisplayPrices } from './build-display-prices.ts';
 import { buildPriceDistribution } from './build-price-distribution.ts';
 
@@ -78,6 +79,10 @@ export async function unifyMarket(client: Client, sources: string[], owners: His
     JOIN history_owners o ON o.item_id=t.item_id AND o.source_schema='${s}' AND o.to_at IS NULL`).join(' UNION ALL ');
   await client.query(`CREATE TABLE public.items AS ${current('items')}; ALTER TABLE public.items ADD PRIMARY KEY(item_id)`);
   assert.equal((await client.query('SELECT count(*)::int n FROM public.items')).rows[0].n,new Set(owners.map(o=>o.itemId)).size);
+  // 이 일회성 DB에서만 종료된 담당 품목을 과거 차트·연구 대상에 포함한다.
+  // 운영 DB의 tracked는 수집 스위치이고, 실시간 화면·예측 여부는 빌드 시각으로 판정한다.
+  await client.query('UPDATE public.items SET tracked=true WHERE NOT tracked AND item_id=ANY($1)',
+    [[...endedSeasons(asOf).keys()]]);
   await client.query(`CREATE TEMP TABLE build_source_states ON COMMIT DROP AS ${sources.map(s =>
     `SELECT '${s}'::text AS source_schema,raw_from,raw_max_id,refreshed_at FROM ${quote(s)}.candle_pipeline_state WHERE singleton`).join(' UNION ALL ')}`);
   const invalid = (await client.query(`SELECT 1 FROM build_source_states WHERE raw_max_id IS NULL OR refreshed_at IS NULL LIMIT 1`)).rowCount;

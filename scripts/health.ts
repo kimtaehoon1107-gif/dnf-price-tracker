@@ -1,6 +1,6 @@
 // 전역·개별 수집과 시간봉 집계를 따로 확인하고 지연 시 실패 코드로 끝낸다.
 
-import { liveProjects, liveClient } from '../src/live-projects.ts';
+import { liveProjects, liveClient, ownedItems } from '../src/live-projects.ts';
 import assert from 'node:assert/strict';
 import { candleFreshness } from '../src/candle-check.ts';
 
@@ -10,8 +10,7 @@ for (const source of liveProjects()) {
  try {
   await client.connect();
   console.log(`[${source.name}]`);
-  const actual=(await client.query('SELECT item_id FROM items WHERE tracked ORDER BY item_id')).rows.map(r=>r.item_id);
-  if(source.ids) assert.deepEqual(actual,[...source.ids].sort(),'수집 담당 종목 불일치');
+  await ownedItems(client, source.ids);
   const { rows } = await client.query<{
   finished_at: Date;
   source: string | null;

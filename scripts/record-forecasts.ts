@@ -37,7 +37,8 @@ try {
   let issued = 0;
   if (hour >= 2 && before === origin && !batches.some((b) => b.origin === origin)) {
     const data = await getData();
-    const issues = data.series.map((s) => issueForecast(s.id, s.daily, origin));
+    // 고정 구성 중 종료 품목이 있는 지수는 새로 발행하지 않는다. 과거 실측 확정은 전체 시계열로 계속한다.
+    const issues = data.series.filter(s => !s.seasonEnded).map((s) => issueForecast(s.id, s.daily, origin));
     issued = (await client.query(`INSERT INTO research_forecast_batches(version,origin,issued_at,data_as_of,issues)
       VALUES($1,$2,clock_timestamp(),$3,$4) ON CONFLICT DO NOTHING`,
     [RESEARCH_VERSION, origin, quality.checkedAt, JSON.stringify(issues)])).rowCount ?? 0;

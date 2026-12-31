@@ -10,6 +10,7 @@ const node = (id) => {
   return nodes.get(id);
 };
 let scriptStarted = false, distributionDraws = 0, failSeries = false;
+let lastChart;
 let pendingSeries: (() => void)[] | null = null;
 const seriesPanel = { hidden: false };
 const upgradeButtons = ['zero', 'max'].map(cardMode => ({ dataset: { cardMode }, onclick() {} }));
@@ -40,7 +41,7 @@ const source = readFileSync('web/app.js','utf8');
 const module = new vm.SourceTextModule(source + '\nexport {render, renderDetail}; export function fixture(builtAt = "2026-10-07T00:00:00Z", items = []) { DATA = {builtAt, items}; }', { context, importModuleDynamically: async (specifier) => {
   assert(specifier.startsWith('./price-distribution.js'));
   const renderer = new vm.SyntheticModule(['renderPriceDistribution', 'disposePriceDistribution'], function () {
-    this.setExport('renderPriceDistribution', () => { distributionDraws++; });
+    this.setExport('renderPriceDistribution', (_el, data) => { distributionDraws++; lastChart = data; });
     this.setExport('disposePriceDistribution', () => {});
   }, { context });
   await renderer.link(() => assert.fail('Unexpected chart import'));
@@ -132,3 +133,11 @@ pendingSeries[0]();
 pendingSeries[1]();
 await new Promise<void>(resolve => setImmediate(resolve));
 assert.equal(distributionDraws, previousDraws + 1, '늦게 완료된 0업·풀업 요청은 현재 차트를 덮지 않는다');
+
+pendingSeries = null;
+const endedSeason = { label: '2026 시즌', endsAt: '2026-12-24T06:00:00+09:00', notice: 'https://df.nexon.com/' };
+await module.namespace.renderDetail({ ...quoteItem, endedSeason }, () => true);
+assert.match(node('view').innerHTML, /2026 시즌 종료[\s\S]*마지막 체결가[\s\S]*2026.12.24 06:00 KST/);
+assert.doesNotMatch(node('view').innerHTML, /수량별 구매가|최저 매물가|최근 1시간|stock-panel|24시간 평균 변동/);
+assert.equal(lastChart.asOf, endedSeason.endsAt, '시간이 지나도 종료일 기준 차트를 유지');
+assert.equal(lastChart.seasonEnded, true);

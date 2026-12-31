@@ -14,7 +14,7 @@ export async function researchExport(client: PoolClient, asOf: string, through: 
   const latest = batches.at(-1);
   const series = data.series.map((s) => ({ ...s,
     originalDaily: cleaned ? original.series.find(r => r.id === s.id)?.daily : undefined,
-    issue: latest?.issues.find((i) => i.series === s.id) ?? null,
+    issue: s.seasonEnded ? null : latest?.issues.find((i) => i.series === s.id) ?? null,
     scores: scoreIssues(batches.flatMap((b) => b.issues.filter((i) => i.series === s.id)),
       new Map(actuals.map((a) => [a.target, a.values[s.id] ?? null]))),
     settled: actuals.length, missingActuals: actuals.filter((a) => a.values[s.id] == null).length,

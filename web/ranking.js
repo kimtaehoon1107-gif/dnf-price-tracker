@@ -19,14 +19,15 @@ const factorText = (value) => value >= 10 ? `×${Math.round(value)}` : `×${valu
 // 이 배수를 넘으면 24시간의 5%(72분)도 관측하지 못한 것이라 따로 강조한다.
 const WIDE_FACTOR = 20;
 
-function mountTurnover(history) {
+function mountTurnover(history, items) {
   const host = document.getElementById('game-day-turnover');
   if (!host || !history?.days?.length) return;
   const days = history.days;
+  const ended = items.filter(i => i.price_basis === 'trade' && i.endedSeason);
   let selected = days.length - 1;
   host.innerHTML = `<h3>매일 오전 6시 기준 거래대금</h3>
     <p class="desc">${esc(days[0].day)}~${esc(days.at(-1).day)} · 완료 ${days.length}일 · 매일 오전 6시부터 다음 날 오전 6시까지(KST)</p>
-    <p class="desc">꾸준히 수집하는 일반 품목 ${fmt(history.trackedItems)}종에서 확인한 거래만 합했어요.</p>
+    <p class="desc">일반 품목에서 확인한 거래만 합했어요.${ended.length ? ' 시즌이 끝난 품목도 종료 전 거래는 포함해요.' : ''}</p>
     <svg class="turnover-chart" role="img" tabindex="0" aria-label="6시부터 다음 날 6시까지 관측 거래대금, 억 골드. 좌우 방향키로 날짜 선택"></svg>
     <div class="turnover-detail" aria-live="polite"></div>
     <p class="desc turnover-limit">API에서 확인한 거래를 그대로 더해요. 기록이 없는 시간에는 거래가 없었는지, 점검이나 수집 누락이 있었는지 알기 어려워요.</p>`;
@@ -40,7 +41,9 @@ function mountTurnover(history) {
   }
   function detail() {
     const d = days[selected];
-    host.querySelector('.turnover-detail').textContent = `${d.day} · ${d.amount === null ? '관측 기록 없음' : `${won(d.amount)} 골드 · 체결 ${fmt(d.trades)}건`} · 관측 품목 ${d.observedItems}/${history.trackedItems}종 · 체결 기록 ${d.observedHours}/24시간`;
+    const start = Date.parse(`${d.day}T06:00:00+09:00`);
+    const eligible = history.trackedItems - ended.filter(i => Date.parse(i.endedSeason.endsAt) <= start).length;
+    host.querySelector('.turnover-detail').textContent = `${d.day} · ${d.amount === null ? '관측 기록 없음' : `${won(d.amount)} 골드 · 체결 ${fmt(d.trades)}건`} · 관측 품목 ${d.observedItems}/${eligible}종 · 체결 기록 ${d.observedHours}/24시간`;
     svg.querySelectorAll('[data-turnover-day]').forEach(el => el.classList.toggle('selected', Number(el.dataset.turnoverDay) === selected));
   }
   function draw() {
@@ -50,7 +53,7 @@ function mountTurnover(history) {
     const values = days.filter(d => d.amount !== null).map(d => d.amount / 1e8);
     const max = Math.max(1, ...values), step = (right-left)/days.length, ceiling = max * 1.12;
     const y = v => bottom - v/ceiling*(bottom-top), x = i => left + (i+.5)*step;
-    add('title', {}, `상시 수집 ${history.trackedItems}종의 완료 게임일 관측 거래대금`);
+    add('title', {}, '완료 게임일의 일반 품목 관측 거래대금');
     add('text',{x:left,y:18},'거래대금 (억 골드)');
     for (let i=0;i<=4;i++) {
       const value=ceiling*i/4, yy=y(value);
@@ -165,7 +168,7 @@ async function boot() {
   };
   showSelectedRow();
   window.addEventListener('hashchange', showSelectedRow);
-  mountTurnover(ranking?.gameDayTurnover);
+  mountTurnover(ranking?.gameDayTurnover, data.items);
 }
 
 boot().catch((error) => {

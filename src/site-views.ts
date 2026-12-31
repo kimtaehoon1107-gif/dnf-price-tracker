@@ -4,12 +4,12 @@ export function legendaryView(data: any) {
 }
 
 export function researchViews(data: any) {
-  const { series, package: forest, bunnyMargin, bunnyDaily, forestMargin, ...meta } = data;
+  const { series, package: forest, bunnyMargin, bunnyDaily, awakeningMargin, awakeningDaily, forestMargin, ...meta } = data;
   const groups = series.filter((row: any) => row.basket);
   const index = { ...meta, series: groups.map((row: any) => ({ id: row.id, label: row.label,
     basket: { members: row.basket.members.map(({ id, name }: any) => ({ id, name })) }, file: `research-series/${row.id}.json` })) };
   return { index, series: groups.map((row: any) => ({ file: `research-series/${row.id}.json`, data: { ...meta, series: row } })),
-    package: { ...meta, package: forest, bunnyMargin, bunnyDaily, forestMargin },
+    package: { ...meta, package: forest, bunnyMargin, bunnyDaily, awakeningMargin, awakeningDaily, forestMargin },
     legendary: { ...meta, series: series.filter((row: any) => !row.basket) } };
 }
 
