@@ -6,6 +6,7 @@ import pg from 'pg';
 import { r2Store, readManifest, restore, projectArchiveStore, quote, TABLES } from '../src/archive.ts';
 import { captureReplica, restoreReplica, publishReplica, readReplica, replicaByteBudget } from '../src/build-replica.ts';
 import { unifyMarket } from '../src/build-unified.ts';
+import { ownedItems } from '../src/live-projects.ts';
 import { checkCandles } from '../src/candle-check.ts';
 import type { HistoryOwner } from '../src/history-merge.ts';
 
@@ -51,8 +52,7 @@ try {
     await source.query("SET LOCAL statement_timeout='120s'");
     const quality=await checkCandles(source as any);
     assert(!quality.stale && !quality.mismatches,`${live.schema} 집계 상태 불량`);
-    const items=(await source.query('SELECT item_id FROM items WHERE tracked ORDER BY item_id')).rows.map(r=>r.item_id);
-    assert.deepEqual(items,config.owners.filter(o=>o.source===live.schema && o.to===null).map(o=>o.itemId).sort(),'수집 담당 종목 불일치');
+    await ownedItems(source, config.owners.filter(o=>o.source===live.schema && o.to===null).map(o=>o.itemId), quality.checkedAt);
     const previous=await readReplica(store,live.project);
     const budget=replicaByteBudget(previous,quality.checkedAt);
     console.log(`[build-replica-budget] ${live.schema} limit=${budget} previousAsOf=${previous?.asOf??'none'}`);

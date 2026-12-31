@@ -172,7 +172,7 @@ export function renderPriceDistribution(root, data, events = [], calcNote = null
   function info(r, announce = false) {
     state.selected = r.time;
     showSelectedEvents(r);
-    $('.pd-selected').textContent = `${r.d}${isThursday(r.d) ? ' · 목요일' : ''}${r.state === 'forecast' ? ' · 실험 예측' : r.partial ? ' · 수집 중' : ''}`;
+    $('.pd-selected').textContent = `${r.d}${isThursday(r.d) ? ' · 목요일' : ''}${r.state === 'forecast' ? ' · 실험 예측' : r.partial ? (data.seasonEnded ? ' · 종료일' : ' · 수집 중') : ''}`;
     $('.pd-price').textContent = r.median == null ? '—' : `${fmt(r.median)} 골드`;
     $('.pd-range').textContent = r.state === 'forecast' ? '요일 추가 ARIMA · 예상 일평균 거래가' : legendary ? `${priceLabel}${r.state === 'sparse' ? ' · 관측 18시간 미만: 점만 표시' : r.state === 'missing' ? ' · 가격 관측 없음' : ''}` : ask ? (r.state === 'ready' ? '' : '가격 관측 없음') : r.state === 'ready' ? (hasBand(r) ? `주요 거래 가격대 ${fmt(r.q25)}–${fmt(r.q75)}` : '거래 분포 자료 없음')
       : r.state === 'sparse' ? `거래 ${fmt(r.n)}건 · 가격점만 표시` : r.state === 'unavailable' ? '원본 불완전 · 분포 자료 없음' : '거래 관측 없음';

@@ -1,4 +1,4 @@
-import { esc, fmt, timeText, plot, renderForecast, palette, legendKey } from './research-ui.js?v=20261007-review';
+import { esc, fmt, timeText, plot, renderForecast, palette, legendKey } from './research-ui.js?v=20261226-season';
 import { bunnyPackagePanelHTML, packagePanelHTML } from './package.js?v=20261219-margin';
 
 let data, disposers = [], generation = 0;
@@ -41,8 +41,9 @@ async function groups(version) {
     <label class="research-label" for="group-select">비교할 종류</label>
     <select id="group-select" class="research-select">${options.map((g) => `<option value="${g.id}" ${g.id === s.id ? 'selected' : ''}>${esc(g.label)} · ${g.basket.members.length}종</option>`).join('')}</select>
     ${small.length ? `<button type="button" class="link-btn" id="toggle-small">${showSmall ? '기본 목록으로' : `소수 구성 ${small.length}개도 보기`}</button>` : ''}
-    <section class="panel"><h3>${esc(s.label)} 지수</h3>
-      <div class="kv research-kv group-summary"><div><div class="k">최근 지수</div><div class="v">${fmt(lastValid?.value, 2)}</div></div>
+    <section class="panel"><h3>${esc(s.label)} 지수${s.seasonEnded ? ' · 시즌 종료' : ''}</h3>
+      ${s.seasonEnded ? '<p class="desc">구성 품목의 사용 기한이 끝나 새 예측을 중지했어요. 종료 전 지수와 기존 예측 성적은 계속 볼 수 있어요.</p>' : ''}
+      <div class="kv research-kv group-summary"><div><div class="k">${s.seasonEnded ? '마지막 지수' : '최근 지수'}</div><div class="v">${fmt(lastValid?.value, 2)}</div></div>
         <div><div class="k">기준 대비</div><div class="v">${lastValid ? signed(lastValid.value - 100) : '관측 대기'}</div></div>
         <div><div class="k">관측 품목</div><div class="v">${lastDay?.coverage ?? 0}<small> / ${b.members.length}종</small></div></div></div>
       <p class="desc">자료 ${esc(lastValid?.d ?? '없음')} · 기준 ${esc(b.baseDate)} = 100</p>

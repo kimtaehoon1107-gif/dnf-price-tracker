@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { endedSeasons } from './item-seasons.ts';
 import { day, shift } from './daily-forecast-ledger.ts';
 
 // 자정 직후 최신 집계에 아직 당일 완료 시간봉이 없는 경우만 정상 대기한다.
@@ -18,6 +19,12 @@ export function checkForecastPreprocessing(cleaning: any) {
   assert(cleaning, '예측 입력 정제 규칙 누락');
   assert.deepEqual({ version: cleaning.version, timezone: cleaning.timezone }, FORECAST_PREPROCESSING,
     '예측 입력 정제 규칙 변경: 새 실험 VERSION 필요');
+}
+
+// 신규 발행 대상만 고른다. 이미 발행된 실측은 대상일의 원래 ID 목록으로 확정한다.
+export function activeForecastItems(items: any[], now: string) {
+  const ended = endedSeasons(now);
+  return items.filter(i => i.price_basis === 'trade' && i.category !== '카드' && !ended.has(i.item_id));
 }
 
 export function dailyWorkComplete(origin: string, hour: number, issues: { origin: string }[], targets: string[], actuals: { target: string }[]) {

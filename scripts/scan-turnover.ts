@@ -5,6 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { getSold, kstToIso, type ItemRow } from '../src/api.ts';
+import { endedSeasons } from '../src/item-seasons.ts';
 import { pool, query, tx } from '../src/db.ts';
 
 const CATALOG = JSON.parse(readFileSync(new URL('../data/market-items.json', import.meta.url), 'utf8')) as ItemRow[];
@@ -84,7 +85,8 @@ if (!force && latest && now - new Date(latest).getTime() < 23 * 60 * 60 * 1000) 
   process.exit(0);
 }
 
-const candidates = CATALOG;
+const ended = endedSeasons(now);
+const candidates = CATALOG.filter(row => !ended.has(row.itemId));
 const rows: RankRow[] = [];
 let cursor = 0;
 let failures = 0;
@@ -125,6 +127,7 @@ const collected = await (async () => { try { return (await input.query<{
 } finally { input.release(); if(inputPool!==pool) await inputPool.end(); } })();
 const byId = new Map(rows.map((row) => [row.itemId, row]));
 for (const row of collected) {
+  if (ended.has(row.item_id)) continue;
   byId.set(row.item_id, {
     itemId: row.item_id,
     itemName: row.item_name,
